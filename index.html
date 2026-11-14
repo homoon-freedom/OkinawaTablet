@@ -125,9 +125,6 @@
         .checklist-panel-wrap.editing .checklist-edit-only {
             display: flex !important;
         }
-        .checklist-panel-wrap.editing .checklist-add-btn {
-            display: inline-flex !important;
-        }
         .checklist-view-only {
             display: flex !important;
         }
@@ -398,7 +395,7 @@
                     <span id="checklist-progress-badge-mobile" class="text-xs bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">0 / 9</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="addChecklistItem()" class="checklist-add-btn hidden bg-white text-cyan-700 hover:bg-cyan-50 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow-sm items-center gap-1">
+                    <button type="button" onclick="addChecklistItem()" id="mobileChecklistAddBtn" style="display: none;" class="bg-white text-cyan-700 hover:bg-cyan-50 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow-sm items-center gap-1">
                         <i class="fa-solid fa-plus"></i> 추가
                     </button>
                     <button type="button" onclick="toggleMobileChecklistEditMode()" id="mobileChecklistEditBtn" class="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-lg text-xs font-bold transition">
@@ -858,12 +855,14 @@ const defaultPlacesData = {
             const container = document.getElementById('checklist-items-container-mobile');
             const badge = document.getElementById('checklist-progress-badge-mobile');
             const editBtn = document.getElementById('mobileChecklistEditBtn');
+            const mobileAddBtn = document.getElementById('mobileChecklistAddBtn');
             if (!container) return;
 
             const total = checklistItems.length;
             const checkedCount = checklistItems.filter(item => item.checked).length;
             if (badge) badge.innerText = `${checkedCount} / ${total}`;
             if (editBtn) editBtn.innerText = isMobileChecklistEditing ? '완료' : '수정';
+            if (mobileAddBtn) mobileAddBtn.style.display = isMobileChecklistEditing ? 'inline-flex' : 'none';
 
             container.className = `p-4 overflow-y-auto custom-scrollbar flex-1 space-y-2.5 bg-slate-50 checklist-panel-wrap ${isMobileChecklistEditing ? 'editing' : ''}`;
 
@@ -1888,6 +1887,7 @@ const defaultPlacesData = {
             const total = checklistItems.length;
             const checkedCount = checklistItems.filter(item => item.checked).length;
             const editModeClass = isChecklistPanelEditing ? 'editing' : '';
+            const addBtnStyle = isChecklistPanelEditing ? 'display: inline-flex;' : 'display: none;';
 
             let itemsHtml = '';
             if (total === 0) {
@@ -1936,7 +1936,7 @@ const defaultPlacesData = {
                             <span class="text-xs bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">${checkedCount} / ${total}</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="addChecklistItem()" class="checklist-add-btn hidden bg-white text-cyan-700 hover:bg-cyan-50 px-3 py-1 rounded-lg text-xs font-bold transition shadow-sm items-center gap-1">
+                            <button type="button" onclick="addChecklistItem()" style="${addBtnStyle}" class="checklist-add-btn bg-white text-cyan-700 hover:bg-cyan-50 px-3 py-1 rounded-lg text-xs font-bold transition shadow-sm items-center gap-1">
                                 <i class="fa-solid fa-plus"></i> 추가
                             </button>
                             <button type="button" onclick="toggleChecklistPanelEditMode()" class="${editBtnClass} px-3 py-1 rounded-lg text-xs font-bold transition">
