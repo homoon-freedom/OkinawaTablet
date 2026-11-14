@@ -235,67 +235,73 @@
 
                 <div class="overflow-y-auto flex-1 hide-scrollbar p-4 space-y-4">
                     
+                    <!-- 여행 장소 / 제목 및 참여자 관리 설정 박스 (기본 숨김 & 토글 기능) -->
                     <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
-                        <div>
-                            <label class="text-sm text-slate-500 font-bold mb-1.5 block">여행 장소 / 제목</label>
-                            <div class="flex gap-2 items-center">
-                                <input type="text" id="tripTitleInput" placeholder="예: 오키나와 우정 여행" oninput="updateTripTitle()"
-                                    class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500 text-base font-medium">
-                                <button onclick="saveExpenseAppData()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow-sm shrink-0 h-[42px]">
-                                    <span>💾</span> 저장
-                                </button>
-                                <button onclick="shareAsImage()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow-sm shrink-0 h-[42px]">
-                                    <span>💬</span> 공유
-                                </button>
-                            </div>
+                        <div class="flex justify-between items-center cursor-pointer select-none" onclick="toggleTripSettingsBox()">
+                            <h3 class="text-base font-bold text-slate-800">여행 장소 / 제목</h3>
+                            <span id="tripSettingsToggleIcon" class="text-slate-400 text-sm font-bold"><i class="fa-solid fa-chevron-down"></i></span>
                         </div>
-
-                        <div class="flex justify-between items-center border-t border-slate-100 pt-4">
-                            <h3 class="text-base font-bold text-slate-800">참여자 관리</h3>
-                            <span id="participantCount" class="text-sm bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full font-bold">4명</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <input type="text" id="newParticipantName" placeholder="이름 (예: 찬팅)" 
-                                class="w-[60%] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500 text-base font-medium">
-                            <button onclick="addParticipant()" class="w-[40%] bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-xl text-xs font-bold transition shadow-sm">
-                                참여자 추가
-                            </button>
-                        </div>
-                        <div id="participantTags" class="flex flex-wrap gap-2 pt-1"></div>
-
-                        <!-- 정산 방식 선택 -->
-                        <div class="border-t border-slate-100 pt-4 space-y-3">
-                            <div class="flex justify-between items-center">
-                                <span class="text-sm font-bold text-slate-800">정산 방식 선택</span>
-                                <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-                                    <button type="button" id="modeIndividualBtn" onclick="setSettlementMode('individual')"
-                                        class="px-3 py-1.5 rounded-lg text-sm font-bold transition bg-white text-emerald-700 shadow-sm border border-slate-200">
-                                        👤 개인별 정산
+                        <div id="tripSettingsContent" class="space-y-4 hidden pt-3 border-t border-slate-100">
+                            <div>
+                                <div class="flex gap-2 items-center">
+                                    <input type="text" id="tripTitleInput" placeholder="예: 오키나와 우정 여행" oninput="updateTripTitle()"
+                                        class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500 text-base font-medium">
+                                    <button onclick="saveExpenseAppData()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow-sm shrink-0 h-[42px]">
+                                        <span>💾</span> 저장
                                     </button>
-                                    <button type="button" id="modeCoupleBtn" onclick="setSettlementMode('couple')"
-                                        class="px-3 py-1.5 rounded-lg text-sm font-bold transition text-slate-500 hover:text-slate-700">
-                                        💑 부부별 정산
+                                    <button onclick="shareAsImage()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow-sm shrink-0 h-[42px]">
+                                        <span>💬</span> 공유
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- 부부 그룹 설정 영역 -->
-                            <div id="coupleSetupSection" class="hidden bg-slate-50 border border-emerald-200 rounded-xl p-3.5 space-y-3 shadow-inner">
+                            <div class="flex justify-between items-center border-t border-slate-100 pt-4">
+                                <h3 class="text-base font-bold text-slate-800">참여자 관리</h3>
+                                <span id="participantCount" class="text-sm bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full font-bold">4명</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" id="newParticipantName" placeholder="이름 (예: 찬팅)" 
+                                    class="w-[60%] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500 text-base font-medium">
+                                <button onclick="addParticipant()" class="w-[40%] bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-xl text-xs font-bold transition shadow-sm">
+                                    참여자 추가
+                                </button>
+                            </div>
+                            <div id="participantTags" class="flex flex-wrap gap-2 pt-1"></div>
+
+                            <!-- 정산 방식 선택 -->
+                            <div class="border-t border-slate-100 pt-4 space-y-3">
                                 <div class="flex justify-between items-center">
-                                    <span class="text-sm font-extrabold text-emerald-700">💑 부부 묶기 및 대표자 지정</span>
-                                    <span class="text-xs font-bold text-slate-400">👑 클릭 시 대표 변경</span>
+                                    <span class="text-base font-bold text-slate-800">정산 방식 선택</span>
+                                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                                        <button type="button" id="modeIndividualBtn" onclick="setSettlementMode('individual')"
+                                            class="px-3 py-1.5 rounded-lg text-sm font-bold transition bg-white text-emerald-700 shadow-sm border border-slate-200">
+                                            👤 개인별 정산
+                                        </button>
+                                        <button type="button" id="modeCoupleBtn" onclick="setSettlementMode('couple')"
+                                            class="px-3 py-1.5 rounded-lg text-sm font-bold transition text-slate-500 hover:text-slate-700">
+                                            💑 부부별 정산
+                                        </button>
+                                    </div>
                                 </div>
 
-                                <div id="couplePairCreator" class="space-y-2">
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <select id="coupleMember1" class="w-full min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-slate-800 text-base font-medium outline-none focus:border-emerald-500"></select>
-                                        <select id="coupleMember2" class="w-full min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-slate-800 text-base font-medium outline-none focus:border-emerald-500"></select>
+                                <!-- 부부 그룹 설정 영역 -->
+                                <div id="coupleSetupSection" class="hidden bg-slate-50 border border-emerald-200 rounded-xl p-3.5 space-y-3 shadow-inner">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm font-extrabold text-emerald-700">💑 부부 묶기 및 대표자 지정</span>
+                                        <span class="text-xs font-bold text-slate-400">👑 클릭 시 대표 변경</span>
                                     </div>
-                                    <button type="button" onclick="addCouplePair()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-sm font-bold transition shadow-sm">
-                                        + 선택한 두 명을 부부로 묶기
-                                    </button>
+
+                                    <div id="couplePairCreator" class="space-y-2">
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <select id="coupleMember1" class="w-full min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-slate-800 text-base font-medium outline-none focus:border-emerald-500"></select>
+                                            <select id="coupleMember2" class="w-full min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-slate-800 text-base font-medium outline-none focus:border-emerald-500"></select>
+                                        </div>
+                                        <button type="button" onclick="addCouplePair()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-sm font-bold transition shadow-sm">
+                                            + 선택한 두 명을 부부로 묶기
+                                        </button>
+                                    </div>
+                                    <div id="coupleListContainer" class="space-y-2 pt-1"></div>
                                 </div>
-                                <div id="coupleListContainer" class="space-y-2 pt-1"></div>
                             </div>
                         </div>
                     </div>
@@ -1156,6 +1162,19 @@ const defaultPlacesData = {
             }
 
             renderPlanner();
+        }
+
+        // 여행 장소 / 제목 설정창 접기/펼치기 토글 함수 (기본 숨김)
+        function toggleTripSettingsBox() {
+            const content = document.getElementById('tripSettingsContent');
+            const icon = document.getElementById('tripSettingsToggleIcon');
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                if (icon) icon.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+            } else {
+                content.classList.add('hidden');
+                if (icon) icon.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+            }
         }
 
         function updateHeaderDateDisplay() {
