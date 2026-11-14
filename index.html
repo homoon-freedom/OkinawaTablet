@@ -128,6 +128,26 @@
         .checklist-panel-wrap.editing .checklist-add-btn {
             display: inline-flex !important;
         }
+        .checklist-view-only {
+            display: flex !important;
+        }
+        .checklist-panel-wrap.editing .checklist-view-only {
+            display: none !important;
+        }
+        .check-link-input {
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            font-size: 12px !important;
+            padding: 4px 8px;
+            border-radius: 6px;
+            width: 100%;
+            outline: none;
+            color: #475569;
+        }
+        .check-link-input:focus {
+            border-color: #0891b2;
+            background-color: #ffffff;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 relative">
@@ -378,8 +398,11 @@
                     <span id="checklist-progress-badge-mobile" class="text-xs bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">0 / 9</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="addChecklistItem()" class="bg-white text-cyan-700 hover:bg-cyan-50 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow-sm flex items-center gap-1">
+                    <button type="button" onclick="addChecklistItem()" class="checklist-add-btn hidden bg-white text-cyan-700 hover:bg-cyan-50 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow-sm items-center gap-1">
                         <i class="fa-solid fa-plus"></i> 추가
+                    </button>
+                    <button type="button" onclick="toggleMobileChecklistEditMode()" id="mobileChecklistEditBtn" class="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-lg text-xs font-bold transition">
+                        수정
                     </button>
                     <button type="button" onclick="closeChecklistModal()" class="text-white/80 hover:text-white ml-1" title="닫기">
                         <i class="fa-solid fa-xmark text-xl"></i>
@@ -387,7 +410,7 @@
                 </div>
             </div>
 
-            <div id="checklist-items-container-mobile" class="p-4 overflow-y-auto custom-scrollbar flex-1 space-y-2 bg-slate-50 checklist-panel-wrap editing"></div>
+            <div id="checklist-items-container-mobile" class="p-4 overflow-y-auto custom-scrollbar flex-1 space-y-2 bg-slate-50 checklist-panel-wrap"></div>
 
             <div class="p-3 bg-white border-t border-slate-200 shrink-0 flex justify-between items-center">
                 <span class="text-xs text-slate-500 font-medium">체크 상태는 자동 저장됩니다.</span>
@@ -765,27 +788,31 @@ const defaultPlacesData = {
 
         // --- 체크리스트 데이터 및 뷰 상태 ('itinerary' 또는 'checklist') ---
         const defaultChecklistItems = [
-            { id: 'chk-1', text: "여권 만기일 확인 (출발일 기준 6개월 이상)", checked: false },
-            { id: 'chk-2', text: "입국 신고서 어플 (Visit Japan 등)", checked: false },
-            { id: 'chk-3', text: "구글 맵스 (오프라인 지도 및 장소)", checked: false },
-            { id: 'chk-4', text: "환전 및 결제 어플 (트래블월렛 등)", checked: false },
-            { id: 'chk-5', text: "여권 및 신분증 (사본 포함)", checked: false },
-            { id: 'chk-6', text: "항공권 E-Ticket / 숙소 바우처", checked: false },
-            { id: 'chk-7', text: "해외용 멀티 어댑터", checked: false },
-            { id: 'chk-8', text: "보조배터리 및 케이블 (기내 반입)", checked: false },
-            { id: 'chk-9', text: "상비약 (소화제, 진통제 등)", checked: false }
+            { id: 'chk-1', text: "여권 만기일 확인 (출발일 기준 6개월 이상)", checked: false, link: "" },
+            { id: 'chk-2', text: "입국 신고서 어플 (Visit Japan 등)", checked: false, link: "" },
+            { id: 'chk-3', text: "구글 맵스 (오프라인 지도 및 장소)", checked: false, link: "" },
+            { id: 'chk-4', text: "환전 및 결제 어플 (트래블월렛 등)", checked: false, link: "" },
+            { id: 'chk-5', text: "여권 및 신분증 (사본 포함)", checked: false, link: "" },
+            { id: 'chk-6', text: "항공권 E-Ticket / 숙소 바우처", checked: false, link: "" },
+            { id: 'chk-7', text: "해외용 멀티 어댑터", checked: false, link: "" },
+            { id: 'chk-8', text: "보조배터리 및 케이블 (기내 반입)", checked: false, link: "" },
+            { id: 'chk-9', text: "상비약 (소화제, 진통제 등)", checked: false, link: "" }
         ];
 
         let checklistItems = JSON.parse(JSON.stringify(defaultChecklistItems));
         let centerViewMode = 'itinerary'; // 'itinerary' 또는 'checklist'
         let isChecklistPanelEditing = false;
+        let isMobileChecklistEditing = false; // 모바일 체크리스트 편집 모드 여부
 
         try {
             const savedChecklist = localStorage.getItem('okinawa_checklistItems');
             if (savedChecklist) {
                 const parsedList = JSON.parse(savedChecklist);
                 if (Array.isArray(parsedList)) {
-                    checklistItems = parsedList;
+                    checklistItems = parsedList.map(item => ({
+                        ...item,
+                        link: item.link || ''
+                    }));
                 }
             }
         } catch(e) { console.error('기존 체크리스트 데이터 로드 실패'); }
@@ -812,6 +839,7 @@ const defaultPlacesData = {
         }
 
         function openMobileChecklistModal() {
+            isMobileChecklistEditing = false;
             renderMobileChecklistModal();
             document.getElementById('checklistModal').classList.remove('hidden');
         }
@@ -821,28 +849,53 @@ const defaultPlacesData = {
             document.getElementById('checklistModal').classList.add('hidden');
         }
 
+        function toggleMobileChecklistEditMode() {
+            isMobileChecklistEditing = !isMobileChecklistEditing;
+            renderMobileChecklistModal();
+        }
+
         function renderMobileChecklistModal() {
             const container = document.getElementById('checklist-items-container-mobile');
             const badge = document.getElementById('checklist-progress-badge-mobile');
+            const editBtn = document.getElementById('mobileChecklistEditBtn');
             if (!container) return;
 
             const total = checklistItems.length;
             const checkedCount = checklistItems.filter(item => item.checked).length;
             if (badge) badge.innerText = `${checkedCount} / ${total}`;
+            if (editBtn) editBtn.innerText = isMobileChecklistEditing ? '완료' : '수정';
 
-            container.innerHTML = checklistItems.map((item, idx) => `
-                <div class="flex items-center bg-white border border-slate-200 rounded-xl px-3 py-1.5 gap-2 shadow-sm">
-                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleMobileChecklistItemCheck(${idx}, this.checked)"
-                        class="w-5 h-5 accent-cyan-600 cursor-pointer shrink-0 rounded">
-                    <textarea class="check-textarea flex-1 min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}" rows="1" placeholder="내용을 입력하세요"
-                        oninput="updateMobileChecklistItemText(${idx}, this)">${item.text}</textarea>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="moveMobileChecklistItem(${idx}, -1)" class="w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="위로">↑</button>
-                        <button type="button" onclick="moveMobileChecklistItem(${idx}, 1)" class="w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="아래로">↓</button>
-                        <button type="button" onclick="removeMobileChecklistItem(${idx})" class="w-6 h-6 rounded text-rose-500 hover:bg-rose-50 text-sm font-bold flex items-center justify-center transition" title="삭제">✕</button>
+            container.className = `p-4 overflow-y-auto custom-scrollbar flex-1 space-y-2.5 bg-slate-50 checklist-panel-wrap ${isMobileChecklistEditing ? 'editing' : ''}`;
+
+            container.innerHTML = checklistItems.map((item, idx) => {
+                let linkButtonHtml = '';
+                if (item.link && item.link.trim() !== '') {
+                    linkButtonHtml = `<a href="${item.link}" target="_blank" class="checklist-view-only text-cyan-600 hover:text-cyan-800 p-1.5 rounded-lg hover:bg-cyan-50 transition shrink-0 flex items-center justify-center" title="관련 링크 열기"><i class="fa-solid fa-link"></i></a>`;
+                }
+
+                return `
+                    <div class="flex flex-col bg-white border border-slate-200 rounded-xl px-3 py-2 gap-1.5 shadow-sm">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleMobileChecklistItemCheck(${idx}, this.checked)"
+                                class="w-5 h-5 accent-cyan-600 cursor-pointer shrink-0 rounded">
+                            <textarea class="check-textarea flex-1 min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}" rows="1" placeholder="내용을 입력하세요"
+                                oninput="updateMobileChecklistItemText(${idx}, this)">${item.text}</textarea>
+                            
+                            ${linkButtonHtml}
+
+                            <div class="checklist-edit-only items-center gap-1 shrink-0">
+                                <button type="button" onclick="moveMobileChecklistItem(${idx}, -1)" class="w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="위로">↑</button>
+                                <button type="button" onclick="moveMobileChecklistItem(${idx}, 1)" class="w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="아래로">↓</button>
+                                <button type="button" onclick="removeMobileChecklistItem(${idx})" class="w-6 h-6 rounded text-rose-500 hover:bg-rose-50 text-sm font-bold flex items-center justify-center transition" title="삭제">✕</button>
+                            </div>
+                        </div>
+                        <div class="checklist-edit-only w-full pl-7">
+                            <input type="text" class="check-link-input" placeholder="관련 블로그 또는 유튜브 링크 URL 입력 (https://...)" 
+                                value="${item.link || ''}" oninput="updateMobileChecklistItemLink(${idx}, this.value)">
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             setTimeout(() => {
                 container.querySelectorAll('.check-textarea').forEach(ta => autoResizeChecklistTextarea(ta));
@@ -860,6 +913,12 @@ const defaultPlacesData = {
             if (!checklistItems[idx]) return;
             checklistItems[idx].text = textareaEl.value;
             autoResizeChecklistTextarea(textareaEl);
+            saveChecklistToLocalStorage();
+        }
+
+        function updateMobileChecklistItemLink(idx, urlVal) {
+            if (!checklistItems[idx]) return;
+            checklistItems[idx].link = urlVal.trim();
             saveChecklistToLocalStorage();
         }
 
@@ -899,11 +958,18 @@ const defaultPlacesData = {
             saveChecklistToLocalStorage();
         }
 
+        function updatePanelChecklistItemLink(idx, urlVal) {
+            if (!checklistItems[idx]) return;
+            checklistItems[idx].link = urlVal.trim();
+            saveChecklistToLocalStorage();
+        }
+
         function addChecklistItem() {
             checklistItems.push({
                 id: 'chk-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                 text: '',
-                checked: false
+                checked: false,
+                link: ''
             });
             saveChecklistToLocalStorage();
             if (window.innerWidth < 768) {
@@ -1827,19 +1893,35 @@ const defaultPlacesData = {
             if (total === 0) {
                 itemsHtml = `<div class="text-center py-12 text-slate-400 text-sm">등록된 체크리스트 항목이 없습니다. 우측 상단의 '수정' 버튼을 눌러 항목을 추가해보세요.</div>`;
             } else {
-                itemsHtml = checklistItems.map((item, idx) => `
-                    <div class="flex items-center bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 gap-2.5 shadow-sm transition hover:border-cyan-200">
-                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="togglePanelChecklistItemCheck(${idx}, this.checked)"
-                            class="w-5 h-5 accent-cyan-600 cursor-pointer shrink-0 rounded">
-                        <textarea class="check-textarea flex-1 min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}" rows="1" placeholder="내용을 입력하세요"
-                            oninput="updatePanelChecklistItemText(${idx}, this)">${item.text}</textarea>
-                        <div class="checklist-edit-only items-center gap-1 shrink-0">
-                            <button type="button" onclick="movePanelChecklistItem(${idx}, -1)" class="w-7 h-7 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="위로">↑</button>
-                            <button type="button" onclick="movePanelChecklistItem(${idx}, 1)" class="w-7 h-7 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="아래로">↓</button>
-                            <button type="button" onclick="removePanelChecklistItem(${idx})" class="w-7 h-7 rounded text-rose-500 hover:bg-rose-50 text-sm font-bold flex items-center justify-center transition" title="삭제">✕</button>
+                itemsHtml = checklistItems.map((item, idx) => {
+                    let linkButtonHtml = '';
+                    if (item.link && item.link.trim() !== '') {
+                        linkButtonHtml = `<a href="${item.link}" target="_blank" class="checklist-view-only text-cyan-600 hover:text-cyan-800 p-1.5 rounded-lg hover:bg-cyan-50 transition shrink-0 flex items-center justify-center" title="관련 링크 열기"><i class="fa-solid fa-link"></i></a>`;
+                    }
+
+                    return `
+                        <div class="flex flex-col bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 gap-2 shadow-sm transition hover:border-cyan-200">
+                            <div class="flex items-center gap-2.5">
+                                <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="togglePanelChecklistItemCheck(${idx}, this.checked)"
+                                    class="w-5 h-5 accent-cyan-600 cursor-pointer shrink-0 rounded">
+                                <textarea class="check-textarea flex-1 min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}" rows="1" placeholder="내용을 입력하세요"
+                                    oninput="updatePanelChecklistItemText(${idx}, this)">${item.text}</textarea>
+                                
+                                ${linkButtonHtml}
+
+                                <div class="checklist-edit-only items-center gap-1 shrink-0">
+                                    <button type="button" onclick="movePanelChecklistItem(${idx}, -1)" class="w-7 h-7 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="위로">↑</button>
+                                    <button type="button" onclick="movePanelChecklistItem(${idx}, 1)" class="w-7 h-7 rounded border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center transition" title="아래로">↓</button>
+                                    <button type="button" onclick="removePanelChecklistItem(${idx})" class="w-7 h-7 rounded text-rose-500 hover:bg-rose-50 text-sm font-bold flex items-center justify-center transition" title="삭제">✕</button>
+                                </div>
+                            </div>
+                            <div class="checklist-edit-only w-full pl-7">
+                                <input type="text" class="check-link-input" placeholder="관련 블로그 또는 유튜브 링크 URL 입력 (https://...)" 
+                                    value="${item.link || ''}" oninput="updatePanelChecklistItemLink(${idx}, this.value)">
+                            </div>
                         </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
 
             let editBtnText = isChecklistPanelEditing ? '완료' : '수정';
