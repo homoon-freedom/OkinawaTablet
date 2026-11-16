@@ -1,565 +1,2046 @@
-<style>
-  /* 1. 여행경비 창 세로 높이 확장 */
-  #expense-panel {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    min-height: 780px;
-    max-height: 88vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .exp-section-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 14px;
-  }
-
-  .exp-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: #334155;
-    margin-bottom: 6px;
-  }
-
-  /* 지출 항목 4개 탭 버튼 */
-  .exp-cat-group {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-
-  .exp-cat-btn {
-    padding: 10px 6px;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 10px;
-    background: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    color: #475569;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .exp-cat-btn.active {
-    background: #0284c7;
-    border-color: #0284c7;
-    color: #ffffff;
-  }
-
-  .exp-row-2col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .exp-input, .exp-select {
-    width: 100%;
-    padding: 9px 11px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 15px; /* 모바일 자동 줌 방지 */
-    background: #fff;
-    box-sizing: border-box;
-  }
-
-  .days-badge {
-    display: inline-block;
-    background: #e0f2fe;
-    color: #0369a1;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 10px;
-  }
-
-  /* 참여인원 및 일수(1일, 2일, 3일...) 체크 영역 */
-  .participant-split-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .participant-split-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 9px 12px;
-  }
-
-  .participant-main-check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    font-size: 14px;
-    color: #1e293b;
-    cursor: pointer;
-    min-width: 90px;
-  }
-
-  .day-checks-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-  }
-
-  .day-check-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #334155;
-    background: #f1f5f9;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .day-check-pill input:checked + span {
-    color: #0284c7;
-    font-weight: 700;
-  }
-
-  .day-check-pill:has(input:checked) {
-    background: #e0f2fe;
-    border-color: #38bdf8;
-  }
-
-  .preview-amount {
-    font-size: 13px;
-    font-weight: 700;
-    color: #0f766e;
-    margin-left: auto;
-  }
-
-  .exp-submit-btn {
-    width: 100%;
-    padding: 12px;
-    background: #0d9488;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 8px;
-  }
-
-  .exp-item-card {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 12px;
-    margin-bottom: 8px;
-  }
-</style>
-
-<div id="expense-panel">
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h3 style="margin:0; font-size:18px; color:#0f172a;">💰 여행경비 입력 및 정산</h3>
-    <span style="font-size:12px; color:#64748b;">2026.12.27 - 2027.01.03</span>
-  </div>
-
-  <!-- 지출 입력 폼 -->
-  <div class="exp-section-box">
-    <span class="exp-label">지출 항목 선택</span>
-    <div class="exp-cat-group" id="exp-cat-group">
-      <button type="button" class="exp-cat-btn active" data-cat="숙소">🏨 숙소</button>
-      <button type="button" class="exp-cat-btn" data-cat="렌트">🚗 렌트</button>
-      <button type="button" class="exp-cat-btn" data-cat="식사">🍽️ 식사</button>
-      <button type="button" class="exp-cat-btn" data-cat="직접입력">✏️ 직접입력</button>
-    </div>
-
-    <!-- 직접입력 시 항목명 입력창 -->
-    <div id="custom-title-wrap" style="display:none; margin-bottom:10px;">
-      <label class="exp-label">항목명 (직접입력)</label>
-      <input type="text" id="exp-custom-title" class="exp-input" placeholder="예: 입장권, 면세점, 유심 등">
-    </div>
-
-    <!-- [숙소 / 렌트] 시작일 & 종료일 입력창 -->
-    <div id="range-date-wrap">
-      <div class="exp-row-2col">
-        <div>
-          <label class="exp-label">시작일</label>
-          <input type="date" id="exp-start-date" class="exp-input" value="2026-12-27">
-        </div>
-        <div>
-          <label class="exp-label">종료일</label>
-          <input type="date" id="exp-end-date" class="exp-input" value="2026-12-30">
-        </div>
-      </div>
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-        <span id="calc-days-badge" class="days-badge">3박 4일 (총 3일 기준)</span>
-        <input type="text" id="exp-range-memo" class="exp-input" style="width:62%; font-size:13px; padding:6px 10px;" placeholder="숙소명/렌트업체 메모 (선택)">
-      </div>
-    </div>
-
-    <!-- [식사 / 직접입력] 날짜 & 세부항목 입력창 -->
-    <div id="single-date-wrap" style="display:none;">
-      <div class="exp-row-2col">
-        <div>
-          <label class="exp-label">날짜</label>
-          <input type="date" id="exp-single-date" class="exp-input" value="2026-12-27">
-        </div>
-        <div>
-          <label class="exp-label">세부항목</label>
-          <input type="text" id="exp-detail-item" class="exp-input" placeholder="예: 톤도우 라멘, 야키니쿠">
-        </div>
-      </div>
-    </div>
-
-    <!-- 결제자 & 금액 -->
-    <div class="exp-row-2col">
-      <div>
-        <label class="exp-label">결제자 (개인/부부)</label>
-        <select id="exp-payer" class="exp-select"></select>
-      </div>
-      <div>
-        <label class="exp-label">결제 금액 (원)</label>
-        <input type="number" id="exp-amount" class="exp-input" placeholder="예: 300000" inputmode="numeric">
-      </div>
-    </div>
-
-    <!-- 지출 참여인원 (숙소/렌트일 경우 옆에 1일, 2일, 3일... 체크박스 표시) -->
-    <div style="margin-top:10px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span class="exp-label" style="margin:0;">지출 참여인원 <small id="split-guide-text" style="color:#0284c7; font-weight:600;">(이용 일수별 차등 정산)</small></span>
-      </div>
-      <div id="participant-split-list" class="participant-split-list"></div>
-    </div>
-
-    <button type="button" class="exp-submit-btn" onclick="addExpenseItem()">+ 지출 내역 추가</button>
-  </div>
-
-  <!-- 정산 요약 결과 -->
-  <div class="exp-section-box" id="settlement-summary-box">
-    <h4 style="margin:0 0 10px 0; font-size:15px; color:#0f172a;">📊 개인/부부별 정산 요약</h4>
-    <div id="settlement-summary-list"></div>
-  </div>
-
-  <!-- 등록된 지출 내역 목록 -->
-  <div class="exp-section-box" style="flex:1;">
-    <h4 style="margin:0 0 10px 0; font-size:15px; color:#0f172a;">🧾 상세 지출 내역</h4>
-    <div id="expense-history-list"></div>
-  </div>
-</div>
-
-<script>
-  // 기존 앱의 참여자(개인 또는 부부) 배열과 연동하세요
-  let participants = ['찬팅부부', '미르부부', '샤인부부'];
-  let expenses = [];
-  let currentCategory = '숙소';
-
-  // 시작일~종료일 기준 일수 계산 (3박 4일 -> 3일)
-  function getDaysCount(startStr, endStr) {
-    if (!startStr || !endStr) return 1;
-    const s = new Date(startStr + 'T00:00:00');
-    const e = new Date(endStr + 'T00:00:00');
-    const diff = Math.round((e - s) / (1000 * 60 * 60 * 24));
-    return diff >= 1 ? diff : 1;
-  }
-
-  function isRangeCategory(cat) {
-    return cat === '숙소' || cat === '렌트';
-  }
-
-  // 카테고리 버튼 이벤트
-  document.querySelectorAll('.exp-cat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.exp-cat-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentCategory = btn.dataset.cat;
-
-      const isRange = isRangeCategory(currentCategory);
-      document.getElementById('range-date-wrap').style.display = isRange ? 'block' : 'none';
-      document.getElementById('single-date-wrap').style.display = isRange ? 'none' : 'block';
-      document.getElementById('custom-title-wrap').style.display = (currentCategory === '직접입력') ? 'block' : 'none';
-      document.getElementById('split-guide-text').textContent = isRange
-        ? '(체크한 일수 비율로 정산)'
-        : '(체크된 인원 1/N 균등 정산)';
-
-      renderParticipantSplitUI();
-    });
-  });
-
-  // 날짜 및 금액 변경 시 실시간 UI 업데이트
-  ['exp-start-date', 'exp-end-date'].forEach(id => {
-    document.getElementById(id).addEventListener('change', () => {
-      updateDaysBadge();
-      renderParticipantSplitUI();
-    });
-  });
-  document.getElementById('exp-amount').addEventListener('input', updateLivePreviewAmounts);
-
-  function updateDaysBadge() {
-    const start = document.getElementById('exp-start-date').value;
-    const end = document.getElementById('exp-end-date').value;
-    const days = getDaysCount(start, end);
-    const badge = document.getElementById('calc-days-badge');
-    badge.textContent = currentCategory === '숙소'
-      ? `${days}박 ${days + 1}일 (총 ${days}일 체크)`
-      : `총 ${days}일 이용`;
-  }
-
-  // 참여인원별 체크박스(숙소/렌트 시 1일, 2일, 3일... 포함) 렌더링
-  function renderParticipantSplitUI() {
-    const container = document.getElementById('participant-split-list');
-    const payerSelect = document.getElementById('exp-payer');
-
-    if (payerSelect.options.length !== participants.length) {
-      payerSelect.innerHTML = participants.map(p => `<option value="${p}">${p}</option>`).join('');
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오키나와 플래너</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --primary: #0077b6;
+      --primary-light: #0096c7;
+      --teal: #0891b2;
+      --teal-soft: #e0f7fa;
+      --green: #10b981;
+      --indigo: #6366f1;
+      --dark: #1e293b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
     }
 
-    const isRange = isRangeCategory(currentCategory);
-    const daysCount = getDaysCount(
-      document.getElementById('exp-start-date').value,
-      document.getElementById('exp-end-date').value
-    );
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    container.innerHTML = participants.map((person, pIdx) => {
-      let dayCheckboxesHtml = '';
-      if (isRange) {
-        const pills = [];
-        for (let d = 1; d <= daysCount; d++) {
-          pills.push(`
-            <label class="day-check-pill">
-              <input type="checkbox" class="day-chk" data-pidx="${pIdx}" data-day="${d}" checked onchange="syncMasterCheckbox(${pIdx})">
-              <span>${d}일</span>
-            </label>
-          `);
-        }
-        dayCheckboxesHtml = `<div class="day-checks-wrap">${pills.join('')}</div>`;
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      background: linear-gradient(90deg, #0077b6 0%, #0088cc 100%);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .date-pill {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 메인 3단 레이아웃 */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 96px 1.15fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* 좌측 Day 네비게이션 */
+    .day-sidebar {
+      background: #fff;
+      border-radius: 16px;
+      padding: 10px 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: fit-content;
+      position: sticky;
+      top: 76px;
+    }
+
+    .side-btn {
+      width: 100%;
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1.5px solid #e2e8f0;
+      background: #fff;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .side-btn.check-btn {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #059669;
+    }
+
+    .side-btn.active {
+      background: #e0f7fa;
+      border-color: #22d3ee;
+      color: #0284c7;
+    }
+
+    /* 중앙 일정 패널 */
+    .itinerary-panel {
+      background: #fff;
+      border: 1.5px solid #bae6fd;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .day-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .day-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .day-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .day-title-row h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .day-date-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0284c7;
+    }
+
+    .day-members-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    .day-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn-purple { background: #6366f1; }
+    .btn-green { background: #10b981; }
+    .btn-dark { background: #1e293b; }
+    .btn-sky { background: #0ea5e9; }
+
+    /* 일정 아이템 카드 */
+    .schedule-item-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .schedule-item-card.hotel-card {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+    }
+
+    .item-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .num-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0891b2;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hotel-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #6366f1;
+      color: #fff;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .item-icon-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      padding: 2px 4px;
+    }
+
+    .item-memo-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .memo-input {
+      flex: 1;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      font-size: 14px;
+      color: #334155;
+    }
+
+    .order-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .order-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 5px;
+      font-size: 10px;
+      padding: 2px 6px;
+      cursor: pointer;
+      color: #475569;
+    }
+
+    /* 이동 구간 바 */
+    .transit-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .transit-select {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* 우측 장소 탐색 패널 */
+    .explorer-panel {
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      height: fit-content;
+    }
+
+    .explorer-header {
+      background: linear-gradient(90deg, #0077b6 0%, #0284c7 100%);
+      color: #fff;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .explorer-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .region-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .region-tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .region-tab.active {
+      background: #fff;
+      color: #0284c7;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .cat-pill.active {
+      background: #0891b2;
+      border-color: #0891b2;
+      color: #fff;
+    }
+
+    .places-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      max-height: 640px;
+      overflow-y: auto;
+    }
+
+    .place-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .place-card-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .place-idx {
+      background: #d1fae5;
+      color: #047857;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .place-desc {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.4;
+      margin-top: 4px;
+    }
+
+    .place-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .add-place-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: #0891b2;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       모달 공통 및 [업그레이드된 여행경비 창] 스타일
+       ========================================================= */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    /* 여행경비 창: 세로로 넓게 확장 */
+    .expense-modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 840px;
+      height: 92vh;
+      min-height: 800px;
+      max-height: 95vh;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+      color: #fff;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-close-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .expense-modal-body {
+      padding: 18px 20px 28px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .exp-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .exp-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    /* 참여인원/부부 설정 바 */
+    .member-config-bar {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .member-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .member-chip {
+      background: #fff;
+      border: 1px solid #86efac;
+      color: #166534;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .member-chip button {
+      border: none;
+      background: none;
+      color: #ef4444;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    /* 지출 항목 4개 버튼: 숙소, 렌트, 식사, 직접입력 */
+    .exp-cat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .exp-cat-btn {
+      padding: 11px 6px;
+      border-radius: 11px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .exp-cat-btn.active {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25);
+    }
+
+    .exp-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .exp-input, .exp-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 16px; /* iOS 자동 줌 방지 */
+      background: #fff;
+      color: #0f172a;
+    }
+
+    .days-info-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* 참여인원 및 일수(1일, 2일, 3일...) 체크박스 리스트 */
+    .split-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .split-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .split-person-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      cursor: pointer;
+      min-width: 96px;
+    }
+
+    .split-person-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: #0284c7;
+    }
+
+    .day-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .day-pill-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .day-pill-chk input {
+      width: 14px;
+      height: 14px;
+      accent-color: #0284c7;
+      margin: 0;
+    }
+
+    .day-pill-chk.checked {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+
+    .split-share-amount {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f766e;
+      margin-left: auto;
+    }
+
+    .exp-primary-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 11px;
+      background: #0d9488;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .exp-history-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    /* 일반 소형 모달 (체크리스트, 설정, 장소추가) */
+    .small-modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    }
+
+    .small-modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 999;
+      display: none;
+    }
+
+    /* 반응형 (태블릿 및 스마트폰) */
+    @media (max-width: 1024px) {
+      .main-layout {
+        grid-template-columns: 84px 1fr;
       }
+      .explorer-panel {
+        grid-column: 1 / -1;
+      }
+    }
 
-      return `
-        <div class="participant-split-row" data-pidx="${pIdx}">
-          <label class="participant-main-check">
-            <input type="checkbox" class="person-master-chk" data-pidx="${pIdx}" checked onchange="togglePersonAllDays(${pIdx}, this.checked)">
-            <span>${person}</span>
-          </label>
-          ${dayCheckboxesHtml}
-          <span class="preview-amount" id="preview-amt-${pIdx}">0원</span>
+    @media (max-width: 680px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+      .day-sidebar {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 8px;
+      }
+      .side-btn {
+        min-width: 68px;
+        flex-shrink: 0;
+      }
+      .places-grid {
+        grid-template-columns: 1fr;
+      }
+      .exp-grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .expense-modal-box {
+        height: 95vh;
+        min-height: 90vh;
+        border-radius: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="brand-title">
+      <span>✈️</span>
+      <span id="app-main-title">오키나와 플래너</span>
+    </div>
+    <div class="header-actions">
+      <div class="date-pill" id="trip-date-display">📅 2026. 12. 27. - 2027. 01. 03.</div>
+      <button class="icon-circle-btn" onclick="openModal('settings-modal')" title="설정 및 백업/복원">⚙️</button>
+    </div>
+  </header>
+
+  <!-- 메인 3단 레이아웃 -->
+  <main class="main-layout">
+    <!-- 1. 좌측 Day 탭 -->
+    <aside class="day-sidebar" id="day-sidebar"></aside>
+
+    <!-- 2. 중앙 선택된 일자 일정 -->
+    <section class="itinerary-panel" id="itinerary-panel"></section>
+
+    <!-- 3. 우측 장소 탐색 및 추가 -->
+    <section class="explorer-panel">
+      <div class="explorer-header">
+        <div>
+          <div style="font-size:16px; font-weight:800;">📍 장소 탐색 및 추가</div>
+          <div style="font-size:12px; opacity:0.9; margin-top:2px;">선택된 일정에 장소가 추가됩니다.</div>
         </div>
-      `;
-    }).join('');
+        <div style="display:flex; gap:6px;">
+          <button class="tool-btn btn-green" onclick="openRegionGoogleMap()">🗺️ 관광지 지도</button>
+          <button class="tool-btn btn-purple" onclick="openAddPlaceModal('explorer')">+ 장소 직접 입력</button>
+        </div>
+      </div>
 
-    updateLivePreviewAmounts();
-  }
+      <div class="explorer-body">
+        <div class="region-tabs" id="region-tabs">
+          <button class="region-tab active" data-region="남부" onclick="selectRegion('남부')">남부</button>
+          <button class="region-tab" data-region="중부" onclick="selectRegion('중부')">중부</button>
+          <button class="region-tab" data-region="북부" onclick="selectRegion('북부')">북부</button>
+        </div>
 
-  // 이름 체크박스 클릭 시 해당 인원의 1일~N일 전체 선택/해제
-  function togglePersonAllDays(pIdx, isChecked) {
-    document.querySelectorAll(`.day-chk[data-pidx="${pIdx}"]`).forEach(chk => {
-      chk.checked = isChecked;
-    });
-    updateLivePreviewAmounts();
-  }
+        <div class="cat-pills" id="place-cat-pills">
+          <button class="cat-pill active" data-cat="관광지" onclick="selectPlaceCat('관광지')">관광지</button>
+          <button class="cat-pill" data-cat="식당" onclick="selectPlaceCat('식당')">식당</button>
+          <button class="cat-pill" data-cat="카페" onclick="selectPlaceCat('카페')">카페</button>
+          <button class="cat-pill" data-cat="쇼핑" onclick="selectPlaceCat('쇼핑')">쇼핑</button>
+          <button class="cat-pill" data-cat="액티비티" onclick="selectPlaceCat('액티비티')">액티비티</button>
+          <button class="cat-pill" data-cat="호텔" onclick="selectPlaceCat('호텔')">호텔</button>
+        </div>
 
-  // 개별 일수 체크 시 이름 체크박스 상태 동기화
-  function syncMasterCheckbox(pIdx) {
-    const dayChks = Array.from(document.querySelectorAll(`.day-chk[data-pidx="${pIdx}"]`));
-    const masterChk = document.querySelector(`.person-master-chk[data-pidx="${pIdx}"]`);
-    masterChk.checked = dayChks.some(c => c.checked);
-    updateLivePreviewAmounts();
-  }
+        <div class="places-grid" id="places-grid"></div>
+      </div>
+    </section>
+  </main>
 
-  // 체크된 일수/인원 기준 금액 배분 계산 (1원 오차 보정 포함)
-  function calculateCurrentShares() {
-    const totalAmount = Number(document.getElementById('exp-amount').value) || 0;
-    const isRange = isRangeCategory(currentCategory);
+  <!-- =========================================================
+       [여행경비 및 정산 모달] - 세로 확장 & 100원 미만 올림 정산
+       ========================================================= -->
+  <div class="modal-backdrop" id="expense-modal">
+    <div class="expense-modal-box">
+      <div class="modal-header">
+        <h3>💰 여행경비 입력 및 정산</h3>
+        <button class="modal-close-btn" onclick="closeModal('expense-modal')">✕</button>
+      </div>
 
-    const weights = participants.map((person, pIdx) => {
-      if (isRange) {
-        const checkedDays = Array.from(document.querySelectorAll(`.day-chk[data-pidx="${pIdx}"]:checked`))
-          .map(c => Number(c.dataset.day));
-        return { person, weight: checkedDays.length, checkedDays };
-      } else {
-        const isChecked = document.querySelector(`.person-master-chk[data-pidx="${pIdx}"]`).checked;
-        return { person, weight: isChecked ? 1 : 0, checkedDays: [] };
-      }
-    });
+      <div class="expense-modal-body">
+        <!-- 정산 참여인원(개인/부부) 관리 -->
+        <div class="member-config-bar">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:13px; font-weight:800; color:#166534;">👥 정산 단위 (부부별 또는 개인별)</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="applyMemberPreset('couples')" style="font-size:12px; padding:4px 8px; border-radius:6px; border:1px solid #86efac; background:#fff; cursor:pointer; font-weight:700; color:#166534;">부부3팀 기본</button>
+              <button type="button" onclick="applyMemberPreset('individuals')" style="font-size:12px; padding:4px 8px; border-radius:6px; border:1px solid #86efac; background:#fff; cursor:pointer; font-weight:700; color:#166534;">개인6명 전환</button>
+            </div>
+          </div>
+          <div class="member-chips-row" id="member-chips-row"></div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="new-member-input" class="exp-input" style="padding:6px 10px; font-size:14px;" placeholder="개인 또는 부부 이름 추가 (예: 찬팅부부, 홍길동)" />
+            <button type="button" onclick="addSettlementMember()" style="padding:6px 14px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:700; cursor:pointer; white-space:nowrap;">+ 추가</button>
+          </div>
+        </div>
 
-    const totalWeight = weights.reduce((sum, item) => sum + item.weight, 0);
-    if (totalAmount <= 0 || totalWeight === 0) {
-      return weights.map(w => ({ ...w, share: 0 }));
-    }
+        <!-- 지출 내역 입력 폼 -->
+        <div class="exp-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="exp-label" style="margin:0;">지출 항목 선택</span>
+            <span id="edit-mode-badge" style="display:none; font-size:12px; font-weight:800; color:#d97706; background:#fef3c7; padding:3px 9px; border-radius:999px;">✏️ 내역 수정 중</span>
+          </div>
 
-    let allocatedSum = 0;
-    const result = weights.map(w => {
-      const share = w.weight > 0 ? Math.round((totalAmount * w.weight) / totalWeight) : 0;
-      allocatedSum += share;
-      return { ...w, share };
-    });
+          <!-- 4분류 탭: 숙소 / 렌트 / 식사 / 직접입력 -->
+          <div class="exp-cat-grid" id="exp-cat-grid">
+            <button type="button" class="exp-cat-btn active" data-cat="숙소" onclick="setExpenseCategory('숙소')">🏨 숙소</button>
+            <button type="button" class="exp-cat-btn" data-cat="렌트" onclick="setExpenseCategory('렌트')">🚗 렌트</button>
+            <button type="button" class="exp-cat-btn" data-cat="식사" onclick="setExpenseCategory('식사')">🍽️ 식사</button>
+            <button type="button" class="exp-cat-btn" data-cat="직접입력" onclick="setExpenseCategory('직접입력')">✏️ 직접입력</button>
+          </div>
 
-    // 반올림으로 인한 1~2원 차이 보정
-    const diff = totalAmount - allocatedSum;
-    if (diff !== 0) {
-      const firstActive = result.find(r => r.weight > 0);
-      if (firstActive) firstActive.share += diff;
-    }
+          <!-- [직접입력 선택 시] 항목명 직접 입력창 -->
+          <div id="custom-cat-title-box" style="display:none; margin-bottom:12px;">
+            <label class="exp-label">지출 항목명 (직접입력)</label>
+            <input type="text" id="exp-custom-title" class="exp-input" placeholder="예: 관광지 입장권, 유심/와이파이, 공동간식 등" />
+          </div>
 
-    return result;
-  }
+          <!-- [숙소 / 렌트 선택 시] 시작일 & 종료일 입력창 -->
+          <div id="range-date-box">
+            <div class="exp-grid-2">
+              <div>
+                <label class="exp-label">시작일</label>
+                <input type="date" id="exp-start-date" class="exp-input" value="2026-12-27" onchange="onRangeDateChange()" />
+              </div>
+              <div>
+                <label class="exp-label">끝마치는 날 (종료일)</label>
+                <input type="date" id="exp-end-date" class="exp-input" value="2026-12-30" onchange="onRangeDateChange()" />
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+              <span class="days-info-badge" id="days-info-badge">3박 4일 (총 3일 기준)</span>
+              <input type="text" id="exp-range-memo" class="exp-input" style="flex:1; min-width:200px; font-size:14px; padding:7px 10px;" placeholder="숙소명 또는 렌터카 업체 메모 (선택)" />
+            </div>
+          </div>
 
-  function updateLivePreviewAmounts() {
-    const shares = calculateCurrentShares();
-    shares.forEach((item, idx) => {
-      const el = document.getElementById(`preview-amt-${idx}`);
-      if (el) {
-        const dayText = item.checkedDays.length > 0 ? `(${item.checkedDays.length}일) ` : '';
-        el.textContent = `${dayText}${item.share.toLocaleString()}원`;
-      }
-    });
-  }
+          <!-- [식사 / 직접입력 선택 시] 날짜 & 세부항목 입력창 -->
+          <div id="single-date-box" style="display:none;">
+            <div class="exp-grid-2">
+              <div>
+                <label class="exp-label">날짜</label>
+                <input type="date" id="exp-single-date" class="exp-input" value="2026-12-27" />
+              </div>
+              <div>
+                <label class="exp-label">세부항목</label>
+                <input type="text" id="exp-detail-item" class="exp-input" placeholder="예: 류큐신멘 톤도우 라멘, 야키니쿠" />
+              </div>
+            </div>
+          </div>
 
-  // 지출 내역 추가
-  function addExpenseItem() {
-    const amount = Number(document.getElementById('exp-amount').value);
-    if (!amount || amount <= 0) {
-      alert('결제 금액을 입력해 주세요.');
-      return;
-    }
+          <!-- 결제자 & 금액 -->
+          <div class="exp-grid-2">
+            <div>
+              <label class="exp-label">결제자 (개인/부부)</label>
+              <select id="exp-payer" class="exp-select"></select>
+            </div>
+            <div>
+              <label class="exp-label">결제 금액 (원)</label>
+              <input type="number" id="exp-amount" class="exp-input" placeholder="예: 300000" inputmode="numeric" oninput="updateSplitPreview()" />
+            </div>
+          </div>
 
-    const shares = calculateCurrentShares();
-    const activeShares = shares.filter(s => s.share > 0);
-    if (activeShares.length === 0) {
-      alert('최소 1명(또는 1일) 이상의 정산 대상자를 체크해 주세요.');
-      return;
-    }
+          <!-- 지출 참여인원 (숙소/렌트 시 개인 또는 부부 옆에 1일, 2일, 3일... 체크박스 표시) -->
+          <div style="margin-top:8px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+              <span class="exp-label" style="margin:0;">
+                지출 참여인원
+                <small id="split-mode-hint" style="color:#0284c7; font-weight:700;">(이용한 일수 체크 비율 · 100원 미만 올림)</small>
+              </span>
+              <button type="button" onclick="checkAllParticipantsAndDays(true)" style="font-size:12px; padding:4px 9px; border-radius:7px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-weight:700;">전체 선택</button>
+            </div>
+            <div class="split-list" id="split-list"></div>
+          </div>
 
-    const isRange = isRangeCategory(currentCategory);
-    const title = currentCategory === '직접입력'
-      ? (document.getElementById('exp-custom-title').value.trim() || '직접입력')
-      : currentCategory;
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="exp-primary-btn" id="save-expense-btn" onclick="saveExpenseRecord()">+ 지출 내역 추가</button>
+            <button type="button" id="cancel-edit-btn" onclick="cancelEditExpense()" style="display:none; margin-top:12px; padding:13px 18px; border-radius:11px; border:1px solid #cbd5e1; background:#fff; font-weight:700; cursor:pointer;">취소</button>
+          </div>
+        </div>
 
-    const record = {
-      id: Date.now(),
-      category: currentCategory,
-      title,
-      payer: document.getElementById('exp-payer').value,
-      amount,
-      startDate: isRange ? document.getElementById('exp-start-date').value : '',
-      endDate: isRange ? document.getElementById('exp-end-date').value : '',
-      memo: isRange ? document.getElementById('exp-range-memo').value.trim() : '',
-      singleDate: !isRange ? document.getElementById('exp-single-date').value : '',
-      detailItem: !isRange ? document.getElementById('exp-detail-item').value.trim() : '',
-      shares: activeShares
+        <!-- 정산 요약 영역 (카카오톡 캡처 대상) -->
+        <div class="exp-card" id="settlement-capture-area" style="background:#ffffff;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <div>
+              <h4 style="margin:0; font-size:16px; color:#0f172a;">📊 개인/부부별 정산 요약 <small style="font-size:12px; color:#64748b; font-weight:600;">(100원 미만 올림)</small></h4>
+              <div id="total-expense-headline" style="font-size:13px; color:#0284c7; font-weight:700; margin-top:2px;">총 지출 합계: 0원</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="copySettlementText()" style="padding:7px 11px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; font-size:12px; font-weight:700; cursor:pointer;">📋 텍스트 복사</button>
+              <button type="button" onclick="exportSettlementImage()" style="padding:7px 11px; border-radius:8px; border:none; background:#fee500; color:#191919; font-size:12px; font-weight:800; cursor:pointer;">💬 카톡 이미지 저장</button>
+            </div>
+          </div>
+          <div id="settlement-summary-list"></div>
+        </div>
+
+        <!-- 등록된 지출 내역 목록 -->
+        <div class="exp-card">
+          <h4 style="margin:0 0 10px 0; font-size:15px; color:#0f172a;">🧾 상세 지출 내역</h4>
+          <div id="expense-history-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       [체크리스트 모달]
+       ========================================================= -->
+  <div class="modal-backdrop" id="checklist-modal">
+    <div class="small-modal-box">
+      <div class="modal-header" style="background:linear-gradient(90deg, #0d9488, #10b981);">
+        <h3>✅ 여행 준비물 체크리스트</h3>
+        <button class="modal-close-btn" onclick="closeModal('checklist-modal')">✕</button>
+      </div>
+      <div class="small-modal-body">
+        <div style="display:flex; flex-direction:column; gap:6px; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;">
+          <input type="text" id="chk-new-text" class="exp-input" style="font-size:14px; padding:8px;" placeholder="준비물 또는 할 일 입력" />
+          <input type="url" id="chk-new-link" class="exp-input" style="font-size:13px; padding:7px;" placeholder="참고 블로그 / 유튜브 링크 (선택)" />
+          <button type="button" onclick="addChecklistItem()" class="tool-btn btn-green" style="justify-content:center; padding:9px;">+ 체크항목 추가</button>
+        </div>
+        <div id="checklist-items-wrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       [장소 직접 입력 모달]
+       ========================================================= -->
+  <div class="modal-backdrop" id="add-place-modal">
+    <div class="small-modal-box">
+      <div class="modal-header" style="background:linear-gradient(90deg, #4f46e5, #6366f1);">
+        <h3 id="add-place-modal-title">📍 일정에 장소 추가</h3>
+        <button class="modal-close-btn" onclick="closeModal('add-place-modal')">✕</button>
+      </div>
+      <div class="small-modal-body">
+        <div>
+          <label class="exp-label">장소명</label>
+          <input type="text" id="custom-place-name" class="exp-input" placeholder="예: 츄라우미 수족관" />
+        </div>
+        <div class="exp-grid-2" style="margin-bottom:0;">
+          <div>
+            <label class="exp-label">지역</label>
+            <select id="custom-place-region" class="exp-select">
+              <option value="남부">남부</option>
+              <option value="중부">중부</option>
+              <option value="북부">북부</option>
+            </select>
+          </div>
+          <div>
+            <label class="exp-label">분류</label>
+            <select id="custom-place-cat" class="exp-select">
+              <option value="관광지">관광지</option>
+              <option value="식당">식당</option>
+              <option value="카페">카페</option>
+              <option value="쇼핑">쇼핑</option>
+              <option value="액티비티">액티비티</option>
+              <option value="호텔">호텔</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="exp-label">메모 / 설명</label>
+          <input type="text" id="custom-place-desc" class="exp-input" placeholder="예: 입장권 예약, 주차장 위치 등" />
+        </div>
+        <button type="button" onclick="submitCustomPlace()" class="exp-primary-btn" style="background:#4f46e5;">저장 및 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       [설정 및 백업/복원 모달]
+       ========================================================= -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="small-modal-box">
+      <div class="modal-header" style="background:linear-gradient(90deg, #1e293b, #334155);">
+        <h3>⚙️ 설정 및 데이터 백업/복원</h3>
+        <button class="modal-close-btn" onclick="closeModal('settings-modal')">✕</button>
+      </div>
+      <div class="small-modal-body">
+        <button type="button" onclick="exportBackupJSON()" class="tool-btn btn-sky" style="justify-content:center; padding:11px;">💾 JSON 백업 파일 다운로드</button>
+        <label class="tool-btn btn-dark" style="justify-content:center; padding:11px; cursor:pointer;">
+          📂 JSON 백업 파일 불러오기
+          <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+        </label>
+        <hr style="border:none; border-top:1px solid #e2e8f0; width:100%;" />
+        <button type="button" onclick="resetAllData()" class="tool-btn" style="background:#ef4444; justify-content:center; padding:11px;">🗑️ 전체 데이터 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toast-msg"></div>
+
+  <script>
+    const STORAGE_KEY = 'okinawa_planner_v2_data';
+
+    const DEFAULT_STATE = {
+      selectedDay: 1,
+      selectedRegion: '남부',
+      selectedPlaceCat: '관광지',
+      settlementMembers: ['찬팅부부', '미르부부', '샤인부부'],
+      days: [
+        {
+          day: 1,
+          dateStr: '12/27 (일)',
+          fullDate: '2026-12-27',
+          members: '찬팅부부, 미르부부, 샤인부부',
+          items: [
+            { id: 101, isHotel: true, name: '호텔 몬토레 라 스루 나하', memo: '12시30분 도착, eSIM, 점심식사', mode: '운전', dist: '2.3 km', time: '9분' },
+            { id: 102, isHotel: false, name: '나하 공항', memo: '12시30분 도착, eSIM, 점심식사', mode: '운전', dist: '2.3 km', time: '9분' },
+            { id: 103, isHotel: false, name: '류큐신멘 톤도우', memo: '점심 라멘', mode: '대중교통', dist: '2.6 km', time: '22분' },
+            { id: 104, isHotel: false, name: '슈리성', memo: '메모 (주차, 입장료 등)', mode: '대중교통', dist: '7.3 km', time: '35분' },
+            { id: 105, isHotel: false, name: '세나가지마 우미카지 테라스', memo: '커피, 석양', mode: '대중교통', dist: '8.6 km', time: '38분' },
+            { id: 106, isHotel: false, name: '국제거리', memo: '저녁, 야키니쿠', mode: '도보', dist: '1.1 km', time: '14분' }
+          ]
+        },
+        { day: 2, dateStr: '12/28 (월)', fullDate: '2026-12-28', members: '찬팅부부, 미르부부, 샤인부부', items: [] },
+        { day: 3, dateStr: '12/29 (화)', fullDate: '2026-12-29', members: '찬팅부부, 미르부부, 샤인부부', items: [] },
+        { day: 4, dateStr: '12/30 (수)', fullDate: '2026-12-30', members: '찬팅부부, 미르부부, 샤인부부', items: [] },
+        { day: 5, dateStr: '12/31 (목)', fullDate: '2026-12-31', members: '찬팅부부, 미르부부, 샤인부부', items: [] },
+        { day: 6, dateStr: '1/1 (금)', fullDate: '2027-01-01', members: '찬팅부부, 미르부부, 샤인부부', items: [] },
+        { day: 7, dateStr: '1/2 (토)', fullDate: '2027-01-02', members: '찬팅부부, 미르부부, 샤인부부', items: [] },
+        { day: 8, dateStr: '1/3 (일)', fullDate: '2027-01-03', members: '찬팅부부, 미르부부, 샤인부부', items: [] }
+      ],
+      places: [
+        { id: 1, region: '남부', cat: '관광지', name: '슈리성', desc: '류큐왕국의 왕궁이자 역사 유적', fav: true },
+        { id: 2, region: '남부', cat: '관광지', name: '국제거리', desc: '오키나와 대표 번화가와 관광 거리', fav: false },
+        { id: 3, region: '남부', cat: '관광지', name: '세이화우타키', desc: '류큐왕국의 신성한 성지', fav: false },
+        { id: 4, region: '남부', cat: '관광지', name: '오키나와 월드', desc: '전통문화와 동굴을 체험하는 테마파크', fav: false },
+        { id: 5, region: '남부', cat: '관광지', name: '교쿠센도 동굴', desc: '대규모 석회암 종유동굴', fav: false },
+        { id: 6, region: '남부', cat: '관광지', name: '평화기념공원', desc: '오키나와 전쟁을 기억하는 추모공원', fav: false },
+        { id: 7, region: '남부', cat: '관광지', name: '히메유리 평화기념자료관', desc: '전쟁 당시 여학생들의 희생을 기리는 박물관', fav: false },
+        { id: 8, region: '남부', cat: '관광지', name: '세나가지마 우미카지테라스', desc: '바다 전망의 흰색 건물과 상점 거리', fav: true },
+        { id: 9, region: '남부', cat: '식당', name: '류큐신멘 톤도우', desc: '나하 대표 돈코츠 라멘 맛집', fav: true },
+        { id: 10, region: '남부', cat: '호텔', name: '호텔 몬토레 라 스루 나하', desc: '국제거리 인근 접근성 좋은 호텔', fav: true },
+        { id: 11, region: '중부', cat: '관광지', name: '아메리칸 빌리지', desc: '이국적인 해변 쇼핑·야경 명소', fav: true },
+        { id: 12, region: '중부', cat: '관광지', name: '만자모', desc: '코끼리 모양 절벽과 에메랄드빛 바다', fav: true },
+        { id: 13, region: '북부', cat: '관광지', name: '츄라우미 수족관', desc: '고래상어와 거대 수조가 있는 대표 명소', fav: true },
+        { id: 14, region: '북부', cat: '관광지', name: '코우리섬', desc: '코우리 대교를 건너 만나는 에메랄드 해변', fav: true }
+      ],
+      checklist: [
+        { id: 1, text: '국제운전면허증 및 여권 사본 준비', link: '', done: false },
+        { id: 2, text: '일본 eSIM / 포켓와이파이 예약', link: '', done: true },
+        { id: 3, text: '비짓재팬웹(Visit Japan Web) 사전 등록', link: 'https://www.vjw.digital.go.jp/', done: false }
+      ],
+      expenses: []
     };
 
-    expenses.push(record);
-    document.getElementById('exp-amount').value = '';
-    document.getElementById('exp-range-memo').value = '';
-    document.getElementById('exp-detail-item').value = '';
+    let appState = loadState();
+    let currentExpenseCat = '숙소';
+    let editingExpenseId = null;
+    let addPlaceTarget = 'explorer';
 
-    renderExpenseHistoryAndSettlement();
-    updateLivePreviewAmounts();
-  }
-
-  function deleteExpenseItem(id) {
-    expenses = expenses.filter(e => e.id !== id);
-    renderExpenseHistoryAndSettlement();
-  }
-
-  // 정산 요약 및 상세 내역 렌더링
-  function renderExpenseHistoryAndSettlement() {
-    const summaryMap = {};
-    participants.forEach(p => {
-      summaryMap[p] = { paid: 0, owed: 0, items: [] };
-    });
-
-    expenses.forEach(exp => {
-      if (summaryMap[exp.payer]) summaryMap[exp.payer].paid += exp.amount;
-      exp.shares.forEach(s => {
-        if (summaryMap[s.person]) {
-          summaryMap[s.person].owed += s.share;
-          const dayInfo = s.checkedDays.length > 0 ? ` [${s.checkedDays.join(',')}일]` : '';
-          const subInfo = exp.detailItem ? ` (${exp.detailItem})` : (exp.memo ? ` (${exp.memo})` : '');
-          summaryMap[s.person].items.push(`${exp.title}${subInfo}${dayInfo}: ${s.share.toLocaleString()}원`);
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_STATE, ...parsed };
         }
-      });
-    });
-
-    // 1. 개인/부부별 정산 요약
-    const summaryEl = document.getElementById('settlement-summary-list');
-    summaryEl.innerHTML = participants.map(p => {
-      const info = summaryMap[p];
-      const net = info.paid - info.owed;
-      const netLabel = net > 0
-        ? `<span style="color:#0284c7;">+${net.toLocaleString()}원 (받을 돈)</span>`
-        : net < 0
-          ? `<span style="color:#e11d48;">${net.toLocaleString()}원 (보낼 돈)</span>`
-          : `<span style="color:#64748b;">0원 (정산 완료)</span>`;
-
-      return `
-        <div class="exp-item-card">
-          <div style="display:flex; justify-content:space-between; font-weight:700; font-size:14px;">
-            <span>${p}</span>
-            <span>${netLabel}</span>
-          </div>
-          <div style="font-size:12px; color:#475569; margin-top:4px;">
-            결제액: ${info.paid.toLocaleString()}원 · 부담액: ${info.owed.toLocaleString()}원
-          </div>
-          ${info.items.length > 0 ? `<div style="font-size:12px; color:#64748b; margin-top:6px; line-height:1.5;">• ${info.items.join('<br>• ')}</div>` : ''}
-        </div>
-      `;
-    }).join('');
-
-    // 2. 전체 지출 내역
-    const historyEl = document.getElementById('expense-history-list');
-    if (expenses.length === 0) {
-      historyEl.innerHTML = `<div style="font-size:13px; color:#94a3b8; text-align:center; padding:20px 0;">등록된 지출 내역이 없습니다.</div>`;
-      return;
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    historyEl.innerHTML = expenses.map(exp => {
-      const isRange = isRangeCategory(exp.category);
-      const dateMeta = isRange
-        ? `${exp.startDate} ~ ${exp.endDate}${exp.memo ? ' · ' + exp.memo : ''}`
-        : `${exp.singleDate}${exp.detailItem ? ' · ' + exp.detailItem : ''}`;
+    function saveState(showNotify = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (showNotify) showToast('✅ 변경사항이 저장되었습니다.');
+    }
 
-      const splitBadges = exp.shares.map(s => {
-        const dLabel = s.checkedDays.length > 0 ? `(${s.checkedDays.join(',')}일)` : '';
-        return `${s.person}${dLabel}: ${s.share.toLocaleString()}원`;
-      }).join(' / ');
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+    }
 
-      return `
-        <div class="exp-item-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <strong style="font-size:14px; color:#0f172a;">[${exp.title}] ${exp.amount.toLocaleString()}원</strong>
-              <span style="font-size:12px; color:#0284c7; margin-left:6px;">결제: ${exp.payer}</span>
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+      if (id === 'expense-modal') initExpenseModal();
+      if (id === 'checklist-modal') renderChecklist();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    /* =========================================================
+       좌측 사이드바 & 중앙 일정 렌더링
+       ========================================================= */
+    function renderSidebar() {
+      const sb = document.getElementById('day-sidebar');
+      let html = `
+        <button class="side-btn check-btn" onclick="openModal('checklist-modal')">☑️ 체크</button>
+        <button class="side-btn ${appState.selectedDay === 0 ? 'active' : ''}" onclick="selectDay(0)">전체일정</button>
+      `;
+      appState.days.forEach(d => {
+        html += `<button class="side-btn ${appState.selectedDay === d.day ? 'active' : ''}" onclick="selectDay(${d.day})">Day ${d.day}</button>`;
+      });
+      sb.innerHTML = html;
+    }
+
+    function selectDay(dayNum) {
+      appState.selectedDay = dayNum;
+      renderSidebar();
+      renderItinerary();
+    }
+
+    function renderItinerary() {
+      const panel = document.getElementById('itinerary-panel');
+
+      if (appState.selectedDay === 0) {
+        panel.innerHTML = `
+          <div class="day-header">
+            <div class="day-title-row"><h2>전체 일정 요약</h2><span class="day-date-text">7박 8일</span></div>
+            <div class="day-toolbar">
+              <button class="tool-btn btn-green" onclick="openModal('expense-modal')">₩ 경비</button>
+              <button class="tool-btn btn-dark" onclick="saveState(true)">💾 저장</button>
             </div>
-            <button type="button" onclick="deleteExpenseItem(${exp.id})" style="border:none; background:none; color:#ef4444; cursor:pointer; font-size:13px;">삭제</button>
           </div>
-          <div style="font-size:12px; color:#64748b; margin-top:3px;">${dateMeta}</div>
-          <div style="font-size:12px; color:#334155; margin-top:6px; background:#f8fafc; padding:6px 8px; border-radius:6px;">
-            ${splitBadges}
+          ${appState.days.map(d => `
+            <div class="schedule-item-card" style="cursor:pointer;" onclick="selectDay(${d.day})">
+              <div style="display:flex; justify-content:space-between; font-weight:800;">
+                <span>Day ${d.day} <span style="color:#0284c7;">${d.dateStr}</span></span>
+                <span style="font-size:12px; color:#64748b;">${d.items.length}개 일정</span>
+              </div>
+              <div style="font-size:13px; color:#475569;">
+                ${d.items.length ? d.items.map(i => i.name).join(' → ') : '등록된 일정이 없습니다.'}
+              </div>
+            </div>
+          `).join('')}
+        `;
+        return;
+      }
+
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay) || appState.days[0];
+      let spotCounter = 0;
+
+      const itemsHtml = dayObj.items.map((item, idx) => {
+        if (!item.isHotel) spotCounter++;
+        const badgeHtml = item.isHotel
+          ? `<span class="hotel-badge">🛏️</span>`
+          : `<span class="num-badge">${spotCounter}</span>`;
+
+        const transitHtml = (idx < dayObj.items.length - 1) ? `
+          <div class="transit-bar">
+            <select class="transit-select" onchange="updateItemTransit(${idx}, this.value)">
+              <option value="운전" ${item.mode === '운전' ? 'selected' : ''}>운전</option>
+              <option value="대중교통" ${item.mode === '대중교통' ? 'selected' : ''}>대중교통</option>
+              <option value="도보" ${item.mode === '도보' ? 'selected' : ''}>도보</option>
+            </select>
+            <div>
+              <span>거리: <strong>${item.dist || '2.5 km'}</strong></span> &nbsp;
+              <span>소요: <strong style="color:#0284c7;">${item.time || '15분'}</strong></span>
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="schedule-item-card ${item.isHotel ? 'hotel-card' : ''}">
+            <div class="item-top-row">
+              <div class="item-name-wrap">
+                ${badgeHtml}
+                <span>${item.name}</span>
+              </div>
+              <div class="item-icon-actions">
+                <button class="mini-icon-btn" onclick="openGoogleMapSearch('${encodeURIComponent('오키나와 ' + item.name)}')" title="구글 지도">🗺️</button>
+                <button class="mini-icon-btn" onclick="removeDayItem(${idx})" title="삭제" style="color:#ef4444;">🗑️</button>
+              </div>
+            </div>
+            <div class="item-memo-row">
+              <input type="text" class="memo-input" value="${item.memo || ''}" placeholder="메모 (주차, 입장료 등)" onchange="updateItemMemo(${idx}, this.value)" />
+              <div class="order-btns">
+                <button class="order-btn" onclick="moveDayItem(${idx}, -1)">▲</button>
+                <button class="order-btn" onclick="moveDayItem(${idx}, 1)">▼</button>
+              </div>
+            </div>
+          </div>
+          ${transitHtml}
+        `;
+      }).join('');
+
+      panel.innerHTML = `
+        <div class="day-header">
+          <div class="day-title-group">
+            <div class="day-title-row">
+              <h2>Day ${dayObj.day}</h2>
+              <span class="day-date-text">${dayObj.dateStr}</span>
+            </div>
+            <div class="day-members-badge" onclick="editDayMembers()">👥 ${dayObj.members}</div>
+          </div>
+          <div class="day-toolbar">
+            <button class="tool-btn btn-purple" onclick="openAddPlaceModal('day')">+ 추가</button>
+            <button class="tool-btn btn-green" onclick="openModal('expense-modal')">₩ 경비</button>
+            <button class="tool-btn btn-dark" onclick="saveState(true)">💾 저장</button>
+            <button class="tool-btn btn-sky" onclick="openDayRouteMap()">🗺️ 지도</button>
           </div>
         </div>
+        ${itemsHtml || `<div style="text-align:center; padding:40px 10px; color:#94a3b8; font-size:14px;">우측 장소 목록에서 <b>+</b> 버튼을 눌러 일정을 추가해 보세요.</div>`}
       `;
-    }).join('');
-  }
+    }
 
-  // 초기 실행
-  updateDaysBadge();
-  renderParticipantSplitUI();
-  renderExpenseHistoryAndSettlement();
-</script>
+    function updateItemMemo(idx, val) {
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      if (dayObj && dayObj.items[idx]) {
+        dayObj.items[idx].memo = val;
+        saveState();
+      }
+    }
+
+    function updateItemTransit(idx, val) {
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      if (dayObj && dayObj.items[idx]) {
+        dayObj.items[idx].mode = val;
+        saveState();
+      }
+    }
+
+    function moveDayItem(idx, dir) {
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      if (!dayObj) return;
+      const target = idx + dir;
+      if (target < 0 || target >= dayObj.items.length) return;
+      const temp = dayObj.items[idx];
+      dayObj.items[idx] = dayObj.items[target];
+      dayObj.items[target] = temp;
+      saveState();
+      renderItinerary();
+    }
+
+    function removeDayItem(idx) {
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      if (!dayObj) return;
+      dayObj.items.splice(idx, 1);
+      saveState();
+      renderItinerary();
+    }
+
+    function editDayMembers() {
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      if (!dayObj) return;
+      const updated = prompt('해당 일차 동행 인원을 입력하세요:', dayObj.members);
+      if (updated !== null && updated.trim()) {
+        dayObj.members = updated.trim();
+        saveState();
+        renderItinerary();
+      }
+    }
+
+    function openGoogleMapSearch(q) {
+      window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank');
+    }
+
+    function openDayRouteMap() {
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      if (!dayObj || dayObj.items.length === 0) {
+        openGoogleMapSearch(encodeURIComponent('오키나와 관광지'));
+        return;
+      }
+      const query = dayObj.items.map(i => '오키나와 ' + i.name).join(' to ');
+      openGoogleMapSearch(encodeURIComponent(query));
+    }
+
+    function openRegionGoogleMap() {
+      openGoogleMapSearch(encodeURIComponent(`오키나와 ${appState.selectedRegion} ${appState.selectedPlaceCat}`));
+    }
+
+    /* =========================================================
+       우측 장소 탐색 및 추가
+       ========================================================= */
+    function selectRegion(region) {
+      appState.selectedRegion = region;
+      document.querySelectorAll('.region-tab').forEach(b => b.classList.toggle('active', b.dataset.region === region));
+      renderPlacesGrid();
+    }
+
+    function selectPlaceCat(cat) {
+      appState.selectedPlaceCat = cat;
+      document.querySelectorAll('.cat-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+      renderPlacesGrid();
+    }
+
+    function renderPlacesGrid() {
+      const grid = document.getElementById('places-grid');
+      const filtered = appState.places.filter(p => p.region === appState.selectedRegion && p.cat === appState.selectedPlaceCat);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px; color:#94a3b8; font-size:13px;">해당 분류에 등록된 장소가 없습니다. 상단 <b>+ 장소 직접 입력</b>으로 추가해 보세요.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p, idx) => `
+        <div class="place-card">
+          <div>
+            <div class="place-card-title">
+              <span class="place-idx">${idx + 1}</span>
+              <span>${p.name}</span>
+            </div>
+            <div class="place-desc">${p.desc || ''}</div>
+          </div>
+          <div class="place-card-footer">
+            <button class="add-place-btn" onclick="addPlaceToCurrentDay(${p.id})" title="일정에 추가">+</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="mini-icon-btn" onclick="togglePlaceFav(${p.id})" style="color:${p.fav ? '#ef4444' : '#cbd5e1'};">♥</button>
+              <button class="mini-icon-btn" onclick="openGoogleMapSearch('${encodeURIComponent('오키나와 ' + p.name)}')">🗺️</button>
+              <button class="mini-icon-btn" onclick="deleteExplorerPlace(${p.id})" style="color:#ef4444;">🗑️</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addPlaceToCurrentDay(placeId) {
+      if (appState.selectedDay === 0) appState.selectedDay = 1;
+      const dayObj = appState.days.find(d => d.day === appState.selectedDay);
+      const place = appState.places.find(p => p.id === placeId);
+      if (!dayObj || !place) return;
+
+      dayObj.items.push({
+        id: Date.now(),
+        isHotel: place.cat === '호텔',
+        name: place.name,
+        memo: '',
+        mode: '운전',
+        dist: '5.0 km',
+        time: '15분'
+      });
+      saveState();
+      renderSidebar();
+      renderItinerary();
+      showToast(`Day ${dayObj.day}에 '${place.name}' 추가됨`);
+    }
+
+    function togglePlaceFav(id) {
+      const p = appState.places.find(x => x.id === id);
+      if (p) { p.fav = !p.fav; saveState(); renderPlacesGrid(); }
+    }
+
+    function deleteExplorerPlace(id) {
+      appState.places = appState.places.filter(x => x.id !== id);
+      saveState();
+      renderPlacesGrid();
+    }
+
+    function openAddPlaceModal(target) {
+      addPlaceTarget = target;
+      document.getElementById('add-place-modal-title').textContent = target === 'day' ? `📍 Day ${appState.selectedDay || 1} 일정에 직접 추가` : '📍 탐색 목록에 새 장소 등록';
+      document.getElementById('custom-place-name').value = '';
+      document.getElementById('custom-place-desc').value = '';
+      document.getElementById('custom-place-region').value = appState.selectedRegion;
+      document.getElementById('custom-place-cat').value = appState.selectedPlaceCat;
+      openModal('add-place-modal');
+    }
+
+    function submitCustomPlace() {
+      const name = document.getElementById('custom-place-name').value.trim();
+      const region = document.getElementById('custom-place-region').value;
+      const cat = document.getElementById('custom-place-cat').value;
+      const desc = document.getElementById('custom-place-desc').value.trim();
+      if (!name) { alert('장소명을 입력해 주세요.'); return; }
+
+      const newPlace = { id: Date.now(), region, cat, name, desc, fav: false };
+      appState.places.push(newPlace);
+
+      if (addPlaceTarget === 'day') {
+        addPlaceToCurrentDay(newPlace.id);
+      } else {
+        selectRegion(region);
+        selectPlaceCat(cat);
+      }
+      saveState();
+      closeModal('add-place-modal');
+    }
+
+    /* =========================================================
+       [핵심 기능] 여행경비 창: 숙소/렌트/식사/직접입력 + 100원 미만 올림 정산
+       ========================================================= */
+    function isRangeCategory(cat) {
+      return cat === '숙소' || cat === '렌트';
+    }
+
+    // 100원 단위 아래 무조건 올림 처리 (예: 33,333원 -> 33,400원 / 10,001원 -> 10,100원)
+    function roundUpTo100(value) {
+      if (value <= 0) return 0;
+      const cleanVal = Math.round(value * 10000) / 10000;
+      return Math.ceil(cleanVal / 100) * 100;
+    }
+
+    // 시작일 ~ 끝마치는 날 일수 계산 (3박 4일 -> 3일)
+    function calcDaysCount(startStr, endStr) {
+      if (!startStr || !endStr) return 1;
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      const diff = Math.round((e - s) / (1000 * 60 * 60 * 24));
+      return diff >= 1 ? diff : 1;
+    }
+
+    function initExpenseModal() {
+      const currentDayObj = appState.days.find(d => d.day === (appState.selectedDay || 1));
+      if (currentDayObj && !editingExpenseId) {
+        document.getElementById('exp-single-date').value = currentDayObj.fullDate;
+      }
+      renderMemberChips();
+      updateDaysBadge();
+      renderSplitCheckList();
+      renderSettlementAndHistory();
+    }
+
+    function renderMemberChips() {
+      const wrap = document.getElementById('member-chips-row');
+      wrap.innerHTML = appState.settlementMembers.map((m, idx) => `
+        <span class="member-chip">
+          ${m}
+          ${appState.settlementMembers.length > 1 ? `<button type="button" onclick="removeSettlementMember(${idx})">×</button>` : ''}
+        </span>
+      `).join('');
+
+      const payerSel = document.getElementById('exp-payer');
+      const prevVal = payerSel.value;
+      payerSel.innerHTML = appState.settlementMembers.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (appState.settlementMembers.includes(prevVal)) payerSel.value = prevVal;
+    }
+
+    function applyMemberPreset(type) {
+      if (type === 'couples') {
+        appState.settlementMembers = ['찬팅부부', '미르부부', '샤인부부'];
+      } else {
+        appState.settlementMembers = ['찬팅', '찬팅아내', '미르', '미르아내', '샤인', '샤인아내'];
+      }
+      saveState();
+      renderMemberChips();
+      renderSplitCheckList();
+      renderSettlementAndHistory();
+    }
+
+    function addSettlementMember() {
+      const input = document.getElementById('new-member-input');
+      const val = input.value.trim();
+      if (!val) return;
+      if (appState.settlementMembers.includes(val)) {
+        alert('이미 등록된 이름입니다.');
+        return;
+      }
+      appState.settlementMembers.push(val);
+      input.value = '';
+      saveState();
+      renderMemberChips();
+      renderSplitCheckList();
+      renderSettlementAndHistory();
+    }
+
+    function removeSettlementMember(idx) {
+      appState.settlementMembers.splice(idx, 1);
+      saveState();
+      renderMemberChips();
+      renderSplitCheckList();
+      renderSettlementAndHistory();
+    }
+
+    // 4개 지출 항목 전환: 숙소, 렌트, 식사, 직접입력
+    function setExpenseCategory(cat, preservedChecks = null) {
+      currentExpenseCat = cat;
+      document.querySelectorAll('.exp-cat-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === cat);
+      });
+
+      const isRange = isRangeCategory(cat);
+      document.getElementById('range-date-box').style.display = isRange ? 'block' : 'none';
+      document.getElementById('single-date-box').style.display = isRange ? 'none' : 'block';
+      document.getElementById('custom-cat-title-box').style.display = (cat === '직접입력') ? 'block' : 'none';
+
+      document.getElementById('split-mode-hint').textContent = isRange
+        ? '(이용한 일수 체크 비율 · 100원 미만 올림)'
+        : '(체크된 인원 1/N 균등 · 100원 미만 올림)';
+
+      updateDaysBadge();
+      renderSplitCheckList(preservedChecks);
+    }
+
+    function onRangeDateChange() {
+      updateDaysBadge();
+      renderSplitCheckList();
+    }
+
+    function updateDaysBadge() {
+      const start = document.getElementById('exp-start-date').value;
+      const end = document.getElementById('exp-end-date').value;
+      const days = calcDaysCount(start, end);
+      const badge = document.getElementById('days-info-badge');
+      badge.textContent = currentExpenseCat === '숙소'
+        ? `${days}박 ${days + 1}일 (총 ${days}일 체크 가능)`
+        : `총 ${days}일 이용 (${days}일 체크 가능)`;
+    }
+
+    // 지출 참여인원 및 숙소/렌트 일수(1일, 2일, 3일...) 체크박스 렌더링
+    function renderSplitCheckList(preservedChecks = null) {
+      const container = document.getElementById('split-list');
+      const isRange = isRangeCategory(currentExpenseCat);
+      const totalDays = calcDaysCount(
+        document.getElementById('exp-start-date').value,
+        document.getElementById('exp-end-date').value
+      );
+
+      container.innerHTML = appState.settlementMembers.map((member, mIdx) => {
+        const savedInfo = preservedChecks ? preservedChecks.find(c => c.person === member) : null;
+        const isPersonChecked = preservedChecks ? !!savedInfo : true;
+
+        let dayPillsHtml = '';
+        if (isRange) {
+          const pills = [];
+          for (let d = 1; d <= totalDays; d++) {
+            const isDayChecked = preservedChecks
+              ? (savedInfo && savedInfo.checkedDays.includes(d))
+              : true;
+            pills.push(`
+              <label class="day-pill-chk ${isDayChecked ? 'checked' : ''}" id="day-pill-${mIdx}-${d}">
+                <input type="checkbox" class="day-chk" data-midx="${mIdx}" data-day="${d}" ${isDayChecked ? 'checked' : ''} onchange="onDayCheckboxToggle(${mIdx}, ${d}, this.checked)" />
+                <span>${d}일</span>
+              </label>
+            `);
+          }
+          dayPillsHtml = `<div class="day-pills-wrap">${pills.join('')}</div>`;
+        }
+
+        return `
+          <div class="split-row">
+            <label class="split-person-label">
+              <input type="checkbox" class="master-person-chk" data-midx="${mIdx}" ${isPersonChecked ? 'checked' : ''} onchange="onMasterPersonToggle(${mIdx}, this.checked)" />
+              <span>${member}</span>
+            </label>
+            ${dayPillsHtml}
+            <span class="split-share-amount" id="share-preview-${mIdx}">0원</span>
+          </div>
+        `;
+      }).join('');
+
+      updateSplitPreview();
+    }
+
+    function onMasterPersonToggle(mIdx, checked) {
+      document.querySelectorAll(`.day-chk[data-midx="${mIdx}"]`).forEach(chk => {
+        chk.checked = checked;
+        const pill = document.getElementById(`day-pill-${mIdx}-${chk.dataset.day}`);
+        if (pill) pill.classList.toggle('checked', checked);
+      });
+      updateSplitPreview();
+    }
+
+    function onDayCheckboxToggle(mIdx, dayNum, checked) {
+      const pill = document.getElementById(`day-pill-${mIdx}-${dayNum}`);
+      if (pill) pill.classList.toggle('checked', checked);
+
+      const allDayChks = Array.from(document.querySelectorAll(`.day-chk[data-midx="${mIdx}"]`));
+      const masterChk = document.querySelector(`.master-person-chk[data-midx="${mIdx}"]`);
+      if (masterChk) masterChk.checked = allDayChks.some(c => c.checked);
+
+      updateSplitPreview();
+    }
+
+    function checkAllParticipantsAndDays(checked) {
+      document.querySelectorAll('.master-person-chk').forEach((chk, idx) => {
+        chk.checked = checked;
+        onMasterPersonToggle(idx, checked);
+      });
+    }
+
+    // 체크된 일수/인원에 따라 금액 비례 정산 계산 (100원 미만 무조건 올림)
+    function computeCurrentShares() {
+      const amount = Number(document.getElementById('exp-amount').value) || 0;
+      const isRange = isRangeCategory(currentExpenseCat);
+
+      const entries = appState.settlementMembers.map((person, mIdx) => {
+        if (isRange) {
+          const checkedDays = Array.from(document.querySelectorAll(`.day-chk[data-midx="${mIdx}"]:checked`))
+            .map(c => Number(c.dataset.day));
+          return { person, weight: checkedDays.length, checkedDays };
+        } else {
+          const masterChk = document.querySelector(`.master-person-chk[data-midx="${mIdx}"]`);
+          const isChecked = masterChk ? masterChk.checked : false;
+          return { person, weight: isChecked ? 1 : 0, checkedDays: [] };
+        }
+      });
+
+      const totalWeight = entries.reduce((acc, e) => acc + e.weight, 0);
+      if (amount <= 0 || totalWeight === 0) {
+        return entries.map(e => ({ ...e, share: 0 }));
+      }
+
+      return entries.map(e => {
+        if (e.weight <= 0) return { ...e, share: 0 };
+        const rawShare = (amount * e.weight) / totalWeight;
+        const share = roundUpTo100(rawShare);
+        return { ...e, share };
+      });
+    }
+
+    function updateSplitPreview() {
+      const shares = computeCurrentShares();
+      shares.forEach((s, idx) => {
+        const el = document.getElementById(`share-preview-${idx}`);
+        if (!el) return;
+        const dayTag = s.checkedDays.length > 0 ? `(${s.checkedDays.length}일) ` : '';
+        el.textContent = `${dayTag}${s.share.toLocaleString()}원`;
+      });
+    }
+
+    function saveExpenseRecord() {
+      const amount = Number(document.getElementById('exp-amount').value);
+      if (!amount || amount <= 0) {
+        alert('결제 금액을 입력해 주세요.');
+        return;
+      }
+
+      const shares = computeCurrentShares().filter(s => s.share > 0);
+      if (shares.length === 0) {
+        alert('정산에 참여할 인원(또는 1일 이상)을 체크해 주세요.');
+        return;
+      }
+
+      const isRange = isRangeCategory(currentExpenseCat);
+      const customTitle = document.getElementById('exp-custom-title').value.trim();
+      const title = currentExpenseCat === '직접입력' ? (customTitle || '직접입력') : currentExpenseCat;
+
+      const record = {
+        id: editingExpenseId || Date.now(),
+        category: currentExpenseCat,
+        title,
+        payer: document.getElementById('exp-payer').value,
+        amount,
+        startDate: isRange ? document.getElementById('exp-start-date').value : '',
+        endDate: isRange ? document.getElementById('exp-end-date').value : '',
+        memo: isRange ? document.getElementById('exp-range-memo').value.trim() : '',
+        singleDate: !isRange ? document.getElementById('exp-single-date').value : '',
+        detailItem: !isRange ? document.getElementById('exp-detail-item').value.trim() : '',
+        shares
+      };
+
+      if (editingExpenseId) {
+        const idx = appState.expenses.findIndex(e => e.id === editingExpenseId);
+        if (idx !== -1) appState.expenses[idx] = record;
+        editingExpenseId = null;
+        showToast('✅ 지출 내역이 수정되었습니다.');
+      } else {
+        appState.expenses.push(record);
+        showToast('✅ 지출 내역이 추가되었습니다.');
+      }
+
+      resetExpenseForm();
+      saveState();
+      renderSettlementAndHistory();
+    }
+
+    function editExpenseRecord(id) {
+      const rec = appState.expenses.find(e => e.id === id);
+      if (!rec) return;
+
+      editingExpenseId = id;
+      document.getElementById('edit-mode-badge').style.display = 'inline-block';
+      document.getElementById('save-expense-btn').textContent = '✔️ 수정 내용 저장';
+      document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+
+      if (isRangeCategory(rec.category)) {
+        document.getElementById('exp-start-date').value = rec.startDate;
+        document.getElementById('exp-end-date').value = rec.endDate;
+        document.getElementById('exp-range-memo').value = rec.memo || '';
+      } else {
+        document.getElementById('exp-single-date').value = rec.singleDate;
+        document.getElementById('exp-detail-item').value = rec.detailItem || '';
+        if (rec.category === '직접입력') {
+          document.getElementById('exp-custom-title').value = rec.title;
+        }
+      }
+
+      document.getElementById('exp-payer').value = rec.payer;
+      document.getElementById('exp-amount').value = rec.amount;
+      setExpenseCategory(rec.category, rec.shares);
+      document.querySelector('.expense-modal-body').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEditExpense() {
+      editingExpenseId = null;
+      resetExpenseForm();
+    }
+
+    function resetExpenseForm() {
+      document.getElementById('edit-mode-badge').style.display = 'none';
+      document.getElementById('save-expense-btn').textContent = '+ 지출 내역 추가';
+      document.getElementById('cancel-edit-btn').style.display = 'none';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-range-memo').value = '';
+      document.getElementById('exp-detail-item').value = '';
+      document.getElementById('exp-custom-title').value = '';
+      renderSplitCheckList();
+    }
+
+    function deleteExpenseRecord(id) {
+      if (!confirm('이 지출 내역을 삭제할까요?')) return;
+      appState.expenses = appState.expenses.filter(e => e.id !== id);
+      if (editingExpenseId === id) cancelEditExpense();
+      saveState();
+      renderSettlementAndHistory();
+    }
+
+    function renderSettlementAndHistory() {
+      const totalSpent = appState.expenses.reduce((sum, e) => sum + e.amount, 0);
+      document.getElementById('total-expense-headline').textContent = `총 지출 합계: ${totalSpent.toLocaleString()}원 (${appState.expenses.length}건)`;
+
+      const map = {};
+      appState.settlementMembers.forEach(m => {
+        map[m] = { paid: 0, owed: 0, lines: [] };
+      });
+
+      appState.expenses.forEach(exp => {
+        if (!map[exp.payer]) map[exp.payer] = { paid: 0, owed: 0, lines: [] };
+        map[exp.payer].paid += exp.amount;
+
+        exp.shares.forEach(s => {
+          if (!map[s.person]) map[s.person] = { paid: 0, owed: 0, lines: [] };
+          map[s.person].owed += s.share;
+          const daysStr = s.checkedDays && s.checkedDays.length > 0 ? ` [${s.checkedDays.join(',')}일]` : '';
+          const subStr = exp.detailItem ? ` (${exp.detailItem})` : (exp.memo ? ` (${exp.memo})` : '');
+          map[s.person].lines.push(`${exp.title}${subStr}${daysStr}: ${s.share.toLocaleString()}원`);
+        });
+      });
+
+      // 정산 요약 카드 렌더링
+      const summaryEl = document.getElementById('settlement-summary-list');
+      summaryEl.innerHTML = Object.keys(map).map(person => {
+        const info = map[person];
+        const diff = info.paid - info.owed;
+        const diffHtml = diff > 0
+          ? `<span style="color:#0284c7;">+${diff.toLocaleString()}원 (받을 돈)</span>`
+          : diff < 0
+            ? `<span style="color:#e11d48;">${diff.toLocaleString()}원 (보낼 돈)</span>`
+            : `<span style="color:#64748b;">0원 (정산 완료)</span>`;
+
+        return `
+          <div class="exp-history-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:15px; font-weight:800;">
+              <span>${person}</span>
+              <span>${diffHtml}</span>
+            </div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">
+              결제액: <b>${info.paid.toLocaleString()}원</b> · 부담액(올림): <b>${info.owed.toLocaleString()}원</b>
+            </div>
+            ${info.lines.length > 0 ? `
+              <div style="margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0; font-size:12px; color:#64748b; line-height:1.55;">
+                • ${info.lines.join('<br>• ')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // 상세 지출 내역 목록 렌더링
+      const historyEl = document.getElementById('expense-history-list');
+      if (appState.expenses.length === 0) {
+        historyEl.innerHTML = `<div style="text-align:center; padding:24px 0; color:#94a3b8; font-size:13px;">등록된 지출 내역이 없습니다.</div>`;
+        return;
+      }
+
+      historyEl.innerHTML = appState.expenses.slice().reverse().map(exp => {
+        const isRange = isRangeCategory(exp.category);
+        const dateSubtitle = isRange
+          ? `${exp.startDate} ~ ${exp.endDate}${exp.memo ? ' · ' + exp.memo : ''}`
+          : `${exp.singleDate}${exp.detailItem ? ' · ' + exp.detailItem : ''}`;
+
+        const roundedTotal = exp.shares.reduce((sum, s) => sum + s.share, 0);
+        const sharesSummary = exp.shares.map(s => {
+          const dStr = s.checkedDays && s.checkedDays.length > 0 ? `(${s.checkedDays.join(',')}일)` : '';
+          return `${s.person}${dStr}: ${s.share.toLocaleString()}원`;
+        }).join(' / ');
+
+        return `
+          <div class="exp-history-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <span style="font-size:14px; font-weight:800; color:#0f172a;">[${exp.title}] ${exp.amount.toLocaleString()}원</span>
+                <span style="font-size:12px; font-weight:700; color:#0284c7; margin-left:6px;">결제: ${exp.payer}</span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="editExpenseRecord(${exp.id})" style="border:1px solid #cbd5e1; background:#fff; border-radius:6px; padding:3px 8px; font-size:12px; cursor:pointer; font-weight:700;">수정</button>
+                <button type="button" onclick="deleteExpenseRecord(${exp.id})" style="border:none; background:#fee2e2; color:#dc2626; border-radius:6px; padding:3px 8px; font-size:12px; cursor:pointer; font-weight:700;">삭제</button>
+              </div>
+            </div>
+            <div style="font-size:12px; color:#64748b; margin-top:4px;">${dateSubtitle} · 정산합계: ${roundedTotal.toLocaleString()}원</div>
+            <div style="font-size:12px; color:#334155; background:#f8fafc; padding:6px 8px; border-radius:7px; margin-top:6px;">
+              ${sharesSummary}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copySettlementText() {
+      const totalSpent = appState.expenses.reduce((sum, e) => sum + e.amount, 0);
+      let text = `[오키나와 여행 경비 정산 (100원 미만 올림)]\n총 지출: ${totalSpent.toLocaleString()}원\n\n`;
+      appState.settlementMembers.forEach(m => {
+        const paid = appState.expenses.filter(e => e.payer === m).reduce((s, e) => s + e.amount, 0);
+        const owed = appState.expenses.reduce((s, e) => {
+          const found = e.shares.find(x => x.person === m);
+          return s + (found ? found.share : 0);
+        }, 0);
+        const diff = paid - owed;
+        const status = diff > 0 ? `+${diff.toLocaleString()}원 (받을 돈)` : diff < 0 ? `${diff.toLocaleString()}원 (보낼 돈)` : '0원';
+        text += `• ${m}: 결제 ${paid.toLocaleString()}원 / 부담 ${owed.toLocaleString()}원 → ${status}\n`;
+      });
+      navigator.clipboard.writeText(text).then(() => showToast('📋 정산 내역이 클립보드에 복사되었습니다.'));
+    }
+
+    function exportSettlementImage() {
+      const target = document.getElementById('settlement-capture-area');
+      if (typeof html2canvas === 'undefined') {
+        alert('이미지 변환 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      html2canvas(target, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `오키나와_여행경비_정산_${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('💬 카카오톡 공유용 정산 이미지가 저장되었습니다.');
+      });
+    }
+
+    /* =========================================================
+       체크리스트 & JSON 백업/복원
+       ========================================================= */
+    function renderChecklist() {
+      const wrap = document.getElementById('checklist-items-wrap');
+      wrap.innerHTML = appState.checklist.map((item, idx) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px; border:1px solid #e2e8f0; border-radius:10px; background:${item.done ? '#f8fafc' : '#fff'};">
+          <label style="display:flex; align-items:center; gap:8px; flex:1; cursor:pointer; text-decoration:${item.done ? 'line-through' : 'none'}; color:${item.done ? '#94a3b8' : '#0f172a'}; font-size:14px; font-weight:700;">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklist(${idx})" />
+            <span>${item.text}</span>
+          </label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${item.link ? `<a href="${item.link}" target="_blank" style="font-size:12px; color:#0284c7; font-weight:700; text-decoration:none;">🔗링크</a>` : ''}
+            <button type="button" onclick="deleteChecklist(${idx})" style="border:none; background:none; color:#ef4444; cursor:pointer;">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addChecklistItem() {
+      const textEl = document.getElementById('chk-new-text');
+      const linkEl = document.getElementById('chk-new-link');
+      if (!textEl.value.trim()) return;
+      appState.checklist.push({ id: Date.now(), text: textEl.value.trim(), link: linkEl.value.trim(), done: false });
+      textEl.value = '';
+      linkEl.value = '';
+      saveState();
+      renderChecklist();
+    }
+
+    function toggleChecklist(idx) {
+      appState.checklist[idx].done = !appState.checklist[idx].done;
+      saveState();
+      renderChecklist();
+    }
+
+    function deleteChecklist(idx) {
+      appState.checklist.splice(idx, 1);
+      saveState();
+      renderChecklist();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `okinawa_planner_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          appState = { ...DEFAULT_STATE, ...parsed };
+          saveState(true);
+          renderSidebar();
+          renderItinerary();
+          renderPlacesGrid();
+          closeModal('settings-modal');
+        } catch (err) {
+          alert('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      if (!confirm('모든 일정과 경비 내역을 초기 상태로 되돌릴까요?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      renderSidebar();
+      renderItinerary();
+      renderPlacesGrid();
+      closeModal('settings-modal');
+      showToast('초기화되었습니다.');
+    }
+
+    // 초기 렌더링 실행
+    renderSidebar();
+    renderItinerary();
+    renderPlacesGrid();
+  </script>
+</body>
+</html>
