@@ -43,7 +43,7 @@ function searchPlaceInGoogleMaps() {
     window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryName)}`, '_blank');
 }
 
-// 남부·중부·북부 전체 검색 제어
+// 남부·중부·북부 전체 검색 및 드롭다운 제어
 function getRegionLabel(region) {
     if (region === 'south') return '남부';
     if (region === 'central') return '중부';
@@ -61,19 +61,94 @@ function syncSearchClearButton() {
     }
 }
 
+function hidePlaceSearchDropdown() {
+    const dropdown = document.getElementById('placeSearchDropdown');
+    if (dropdown) dropdown.classList.add('hidden');
+}
+
+function renderPlaceSearchDropdown(query) {
+    const dropdown = document.getElementById('placeSearchDropdown');
+    if (!dropdown) return;
+
+    const trimmed = (query || '').trim();
+    if (!trimmed) {
+        dropdown.innerHTML = '';
+        dropdown.classList.add('hidden');
+        return;
+    }
+
+    const matches = getAllRegionSearchMatches(trimmed);
+    if (matches.length === 0) {
+        dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">일치하는 장소가 없습니다.</div>`;
+        dropdown.classList.remove('hidden');
+        return;
+    }
+
+    dropdown.innerHTML = matches.slice(0, 10).map((item) => {
+        const regionLabel = getRegionLabel(item._region);
+        const groupLabel = item.group || '관광지';
+        const safeName = (item.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        return `
+            <button type="button" onclick="selectSearchDropdownItem('${safeName}')"
+                class="w-full text-left px-3.5 py-2.5 hover:bg-cyan-50 transition flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-bold text-slate-800 truncate">${item.name}</div>
+                    ${item.desc ? `<div class="text-[11px] text-slate-400 truncate mt-0.5">${item.desc}</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200">[${regionLabel}]</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">[${groupLabel}]</span>
+                </div>
+            </button>
+        `;
+    }).join('');
+
+    dropdown.classList.remove('hidden');
+}
+
+function selectSearchDropdownItem(placeName) {
+    const input = document.getElementById('placeSearchInput');
+    if (input) input.value = placeName;
+    placeSearchQuery = placeName;
+    isPlaceSearchActive = true;
+    syncSearchClearButton();
+    hidePlaceSearchDropdown();
+    renderPlaces();
+}
+
+document.addEventListener('click', function (e) {
+    const input = document.getElementById('placeSearchInput');
+    const dropdown = document.getElementById('placeSearchDropdown');
+    const searchBtn = document.getElementById('placeSearchBtn');
+    const clearBtn = document.getElementById('clearPlaceSearchBtn');
+    const target = e.target;
+    if (
+        !input?.contains(target) &&
+        !dropdown?.contains(target) &&
+        !searchBtn?.contains(target) &&
+        !clearBtn?.contains(target)
+    ) {
+        hidePlaceSearchDropdown();
+    }
+});
+
 function handlePlaceSearchInput(val) {
     syncSearchClearButton();
     if (!val || !val.trim()) {
         placeSearchQuery = '';
         isPlaceSearchActive = false;
+        hidePlaceSearchDropdown();
         renderPlaces();
+        return;
     }
+    renderPlaceSearchDropdown(val);
 }
 
 function executePlaceSearch() {
     const input = document.getElementById('placeSearchInput');
     const query = (input ? input.value : placeSearchQuery).trim();
     syncSearchClearButton();
+    hidePlaceSearchDropdown();
 
     if (!query) {
         placeSearchQuery = '';
@@ -93,6 +168,7 @@ function clearPlaceSearch() {
     placeSearchQuery = '';
     isPlaceSearchActive = false;
     syncSearchClearButton();
+    hidePlaceSearchDropdown();
     renderPlaces();
 }
 
@@ -103,6 +179,7 @@ function switchRegion(region) {
     const searchInput = document.getElementById('placeSearchInput');
     if (searchInput) searchInput.value = '';
     syncSearchClearButton();
+    hidePlaceSearchDropdown();
 
     currentRegion = region;
     const activeClass = 'flex-1 py-2 rounded-lg text-[13px] font-bold transition bg-white text-cyan-700 shadow-sm';
@@ -119,6 +196,7 @@ function switchCategory(category) {
     const searchInput = document.getElementById('placeSearchInput');
     if (searchInput) searchInput.value = '';
     syncSearchClearButton();
+    hidePlaceSearchDropdown();
 
     currentCategory = category;
     addMode = (category === '호텔') ? 'hotel' : 'place';
