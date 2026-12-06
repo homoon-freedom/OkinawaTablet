@@ -187,10 +187,19 @@ function renderDayContent(dayIdx, isAllView) {
     `;
 }
 
+function getFallbackShortDate(dayNum) {
+    const startVal = tripData.startDate || '2026-12-27';
+    const start = new Date(startVal.replace(/-/g, '/'));
+    if (isNaN(start.getTime())) return '';
+    const target = new Date(start);
+    target.setDate(start.getDate() + (dayNum - 1));
+    return `${target.getMonth() + 1}/${target.getDate()}`;
+}
+
 function renderPlanner() {
     const days = tripData.days || [];
     
-    // 스마트폰: 전체일정 왼쪽에 체크 아이콘만 / 태블릿: 전체일정 위에 체크 아이콘 + '체크' 텍스트
+    // 스마트폰: 전체일정 왼쪽에 체크 아이콘만 / 태블릿 이상: 전체일정 위에 체크 아이콘 + '체크' 텍스트
     let isChkActive = (window.innerWidth >= 768 && centerViewMode === 'checklist');
     let tabsHtml = `<button onclick="handleChecklistNavClick()" class="w-auto md:w-full shrink-0 px-3 py-2 md:px-2 md:py-3 rounded-lg text-[13px] md:text-sm font-bold transition text-center whitespace-nowrap border ${isChkActive ? 'bg-cyan-600 border-cyan-600 text-white shadow-md' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 shadow-sm'} flex items-center justify-center gap-1" title="체크리스트">
         <i class="fa-solid fa-list-check"></i><span class="hidden md:inline">체크</span>
@@ -200,11 +209,12 @@ function renderPlanner() {
     
     tabsHtml += days.map((d, idx) => {
         const isSelected = (centerViewMode === 'itinerary' && idx === tripData.activeDay);
-        const shortDate = (d.date || '').split(' ')[0];
+        const rawDate = (d.date || '').trim();
+        const shortDate = rawDate ? rawDate.split(' ')[0] : getFallbackShortDate(d.dayNum || (idx + 1));
         return `
             <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-3 py-1.5 md:px-2 md:py-2 rounded-lg transition text-center whitespace-nowrap border flex flex-col items-center justify-center gap-0.5 leading-tight ${isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
-                <span class="text-[13px] md:text-[15px] font-bold">Day ${d.dayNum}</span>
-                <span class="text-[10px] md:text-[11px] font-medium ${isSelected ? 'text-cyan-700' : 'text-slate-400'}">${shortDate}</span>
+                <span class="block text-[13px] md:text-[15px] font-bold">Day ${d.dayNum}</span>
+                <span class="block text-[10px] md:text-[11px] font-medium ${isSelected ? 'text-cyan-700' : 'text-slate-400'}">${shortDate}</span>
             </button>
         `;
     }).join('');
