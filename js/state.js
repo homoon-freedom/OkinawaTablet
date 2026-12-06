@@ -1,4 +1,3 @@
-
 // 기본 장소 데이터를 모두 비운 초기 상태
 const defaultPlacesData = {
     south: [],
@@ -66,6 +65,8 @@ try {
 // UI 및 지도 전역 상태
 let currentRegion = 'south'; 
 let currentCategory = '관광지';
+let placeSearchQuery = '';
+let isPlaceSearchActive = false;
 let addMode = 'place'; 
 let rightPanelMode = 'place'; // 'place' or 'expense'
 let leafletMap = null; 
