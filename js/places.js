@@ -43,8 +43,67 @@ function searchPlaceInGoogleMaps() {
     window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryName)}`, '_blank');
 }
 
+// 남부·중부·북부 전체 검색 제어
+function getRegionLabel(region) {
+    if (region === 'south') return '남부';
+    if (region === 'central') return '중부';
+    if (region === 'north') return '북부';
+    return region || '';
+}
+
+function syncSearchClearButton() {
+    const input = document.getElementById('placeSearchInput');
+    const clearBtn = document.getElementById('clearPlaceSearchBtn');
+    const val = input ? input.value.trim() : placeSearchQuery;
+    if (clearBtn) {
+        if (val) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+    }
+}
+
+function handlePlaceSearchInput(val) {
+    syncSearchClearButton();
+    if (!val || !val.trim()) {
+        placeSearchQuery = '';
+        isPlaceSearchActive = false;
+        renderPlaces();
+    }
+}
+
+function executePlaceSearch() {
+    const input = document.getElementById('placeSearchInput');
+    const query = (input ? input.value : placeSearchQuery).trim();
+    syncSearchClearButton();
+
+    if (!query) {
+        placeSearchQuery = '';
+        isPlaceSearchActive = false;
+        renderPlaces();
+        return;
+    }
+
+    placeSearchQuery = query;
+    isPlaceSearchActive = true;
+    renderPlaces();
+}
+
+function clearPlaceSearch() {
+    const input = document.getElementById('placeSearchInput');
+    if (input) input.value = '';
+    placeSearchQuery = '';
+    isPlaceSearchActive = false;
+    syncSearchClearButton();
+    renderPlaces();
+}
+
 // 우측 사이드바 지역/카테고리 전환 및 렌더링
 function switchRegion(region) {
+    placeSearchQuery = '';
+    isPlaceSearchActive = false;
+    const searchInput = document.getElementById('placeSearchInput');
+    if (searchInput) searchInput.value = '';
+    syncSearchClearButton();
+
     currentRegion = region;
     const activeClass = 'flex-1 py-2 rounded-lg text-[13px] font-bold transition bg-white text-cyan-700 shadow-sm';
     const inactiveClass = 'flex-1 py-2 rounded-lg text-[13px] font-bold transition text-slate-500 hover:text-slate-800';
@@ -55,6 +114,12 @@ function switchRegion(region) {
 }
 
 function switchCategory(category) {
+    placeSearchQuery = '';
+    isPlaceSearchActive = false;
+    const searchInput = document.getElementById('placeSearchInput');
+    if (searchInput) searchInput.value = '';
+    syncSearchClearButton();
+
     currentCategory = category;
     addMode = (category === '호텔') ? 'hotel' : 'place';
 
@@ -65,8 +130,8 @@ function switchCategory(category) {
     renderPlaces();
 }
 
-function togglePlaceRecommended(placeId) {
-    let place = (placesData[currentRegion] || []).find(p => p.id === placeId);
+function togglePlaceRecommended(placeId, targetRegion = currentRegion) {
+    let place = (placesData[targetRegion] || []).find(p => p.id === placeId);
     if (place) {
         place.recommended = !place.recommended;
         renderPlaces();
@@ -74,28 +139,72 @@ function togglePlaceRecommended(placeId) {
     }
 }
 
+function getAllRegionSearchMatches(query) {
+    const q = query.toLowerCase();
+    const matches = [];
+    ['south', 'central', 'north'].forEach(reg => {
+        const list = placesData[reg] || [];
+        list.forEach(p => {
+            const regionLabel = getRegionLabel(reg);
+            const groupLabel = p.group || '관광지';
+            const nameMatch = (p.name || '').toLowerCase().includes(q);
+            const descMatch = (p.desc || '').toLowerCase().includes(q);
+            const regionMatch = regionLabel.toLowerCase().includes(q);
+            const groupMatch = groupLabel.toLowerCase().includes(q);
+            if (nameMatch || descMatch || regionMatch || groupMatch) {
+                matches.push({ ...p, _region: reg });
+            }
+        });
+    });
+    return matches;
+}
+
 function renderPlaces() {
     const container = document.getElementById('places-container');
-    const places = placesData[currentRegion] || [];
-    const filteredPlaces = places.filter(p => p.group === currentCategory);
+    syncSearchClearButton();
+
+    const isSearchMode = isPlaceSearchActive && placeSearchQuery.trim() !== '';
+    let filteredPlaces = [];
+
+    if (isSearchMode) {
+        filteredPlaces = getAllRegionSearchMatches(placeSearchQuery.trim());
+    } else {
+        const places = placesData[currentRegion] || [];
+        filteredPlaces = places.filter(p => p.group === currentCategory);
+    }
     
     const catMapBtn = document.getElementById('categoryMapBtn');
     if(catMapBtn) catMapBtn.innerHTML = `<i class="fa-solid fa-map-location-dot"></i><span class="sm:hidden">지도</span><span class="hidden sm:inline">${currentCategory} 지도</span>`;
 
     let html = '';
     if (filteredPlaces.length === 0) {
-        html = `<div class="col-span-2 text-center py-12 text-slate-400 text-sm">해당 카테고리에 등록된 장소가 없습니다. 상단의 '장소 직접 입력' 버튼을 눌러 추가해보세요!</div>`;
+        const emptyMsg = isSearchMode
+            ? `'${placeSearchQuery}'에 대한 남부·중부·북부 검색 결과가 없습니다.`
+            : `해당 카테고리에 등록된 장소가 없습니다. 상단의 '장소 직접 입력' 버튼을 눌러 추가해보세요!`;
+        html = `<div class="col-span-2 text-center py-12 text-slate-400 text-sm">${emptyMsg}</div>`;
     } else {
         filteredPlaces.forEach((p, idx) => {
+            const itemRegion = p._region || currentRegion;
+            const regionLabel = getRegionLabel(itemRegion);
+            const groupLabel = p.group || '관광지';
+
             let singleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + ' 오키나와')}`;
             let badgeBg = p.recommended ? 'bg-rose-500 text-white' : 'bg-emerald-100 text-emerald-800';
             let numBadge = `<span class="${badgeBg} text-[10px] px-1.5 py-0.5 rounded font-extrabold mr-1.5 shrink-0 mt-[2px]">${idx + 1}</span>`;
             
             let recBtnClass = p.recommended ? 'text-rose-500 bg-rose-50' : 'text-slate-400 hover:bg-slate-100';
-            let recCheckBtn = `<button onclick="togglePlaceRecommended('${p.id}')" class="${recBtnClass} p-1.5 rounded transition" title="${p.recommended ? '추천 해제' : '추천하기'}"><i class="fa-solid fa-heart"></i></button>`;
+            let recCheckBtn = `<button onclick="togglePlaceRecommended('${p.id}', '${itemRegion}')" class="${recBtnClass} p-1.5 rounded transition" title="${p.recommended ? '추천 해제' : '추천하기'}"><i class="fa-solid fa-heart"></i></button>`;
+
+            const regionGroupBadgeHtml = isSearchMode
+                ? `<div class="flex items-center gap-1 flex-wrap mb-1.5">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200">[${regionLabel}]</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">[${groupLabel}]</span>
+                   </div>`
+                : '';
 
             html += `
             <div class="min-w-0 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col p-3 hover:border-cyan-300 transition relative w-full h-full overflow-hidden">
+                ${regionGroupBadgeHtml}
                 <div class="flex items-start mb-1.5 w-full min-w-0">
                     ${numBadge}
                     <h4 class="font-bold text-[13px] sm:text-[14px] text-slate-900 leading-tight break-words flex-1 min-w-0">
@@ -110,9 +219,9 @@ function renderPlaces() {
                     </button>
                     <div class="flex items-center gap-0.5 shrink-0 justify-end">
                         ${recCheckBtn}
-                        <button onclick="openEditPlaceModal('${currentRegion}', '${p.id}')" class="text-amber-500 hover:bg-amber-50 p-1.5 rounded transition" title="장소 정보 수정"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="openEditPlaceModal('${itemRegion}', '${p.id}')" class="text-amber-500 hover:bg-amber-50 p-1.5 rounded transition" title="장소 정보 수정"><i class="fa-solid fa-pen-to-square"></i></button>
                         <a href="${singleMapUrl}" target="_blank" class="text-blue-500 hover:bg-blue-50 p-1.5 rounded-full transition" title="구글 맵 보기"><i class="fa-solid fa-map-location-dot"></i></a>
-                        <button onclick="removePlaceItem('${p.id}')" class="text-rose-400 hover:text-rose-600 p-1.5 rounded transition" title="장소 삭제"><i class="fa-solid fa-trash-can"></i></button>
+                        <button onclick="removePlaceItem('${p.id}', '${itemRegion}')" class="text-rose-400 hover:text-rose-600 p-1.5 rounded transition" title="장소 삭제"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                 </div>
             </div>
@@ -122,10 +231,10 @@ function renderPlaces() {
     container.innerHTML = html;
 }
 
-function removePlaceItem(placeId) {
+function removePlaceItem(placeId, targetRegion = currentRegion) {
     if (confirm('이 장소를 목록에서 삭제하시겠습니까?\n(일정표에 이미 추가된 장소는 유지됩니다)')) {
-        if (placesData[currentRegion]) {
-            placesData[currentRegion] = placesData[currentRegion].filter(p => p.id !== placeId);
+        if (placesData[targetRegion]) {
+            placesData[targetRegion] = placesData[targetRegion].filter(p => p.id !== placeId);
             renderPlaces(); renderSelectModalPlaces(); saveDataToLocalStorage();
         }
     }
@@ -326,7 +435,7 @@ function openCategoryMapModal() {
     if (filteredPlaces.length === 0) { alert('지도에 표시할 장소가 없습니다.'); return; }
 
     hideMapPlaceDesc();
-    const regionName = currentRegion === 'south' ? '남부' : (currentRegion === 'central' ? '중부' : '북부');
+    const regionName = getRegionLabel(currentRegion);
     document.getElementById('map-modal-title').innerHTML = `<i class="fa-solid fa-map-location-dot mr-2"></i>[${regionName}] ${currentCategory} 장소 보기`;
     document.getElementById('mapModal').classList.remove('hidden');
 
@@ -390,7 +499,7 @@ function openSelectCategoryMapModal() {
     if (filteredPlaces.length === 0) { alert('지도에 표시할 장소가 없습니다.'); return; }
 
     hideMapPlaceDesc();
-    const regionName = selectModalRegion === 'south' ? '남부' : (selectModalRegion === 'central' ? '중부' : '북부');
+    const regionName = getRegionLabel(selectModalRegion);
     document.getElementById('map-modal-title').innerHTML = `<i class="fa-solid fa-map-location-dot mr-2"></i>[${regionName}] ${selectModalCategory} 장소 보기`;
     document.getElementById('mapModal').classList.remove('hidden');
 
@@ -551,7 +660,7 @@ function renderSelectModalPlaces() {
                         ${recCheckBtn}
                         <button onclick="openEditPlaceModal('${selectModalRegion}', '${p.id}')" class="text-amber-500 hover:bg-amber-50 p-1.5 rounded transition" title="장소 정보 수정"><i class="fa-solid fa-pen-to-square"></i></button>
                         <a href="${singleMapUrl}" target="_blank" class="text-blue-500 hover:bg-blue-50 p-1.5 rounded-full transition" title="구글 맵 보기"><i class="fa-solid fa-map-location-dot"></i></a>
-                        <button onclick="removePlaceItem('${p.id}')" class="text-rose-400 hover:text-rose-600 p-1.5 rounded transition" title="장소 삭제"><i class="fa-solid fa-trash-can"></i></button>
+                        <button onclick="removePlaceItem('${p.id}', '${selectModalRegion}')" class="text-rose-400 hover:text-rose-600 p-1.5 rounded transition" title="장소 삭제"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                 </div>
             </div>
