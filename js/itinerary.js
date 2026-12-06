@@ -202,7 +202,7 @@ function renderPlanner() {
         const isSelected = (centerViewMode === 'itinerary' && idx === tripData.activeDay);
         const shortDate = (d.date || '').split(' ')[0];
         return `
-            <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-3 py-1.5 md:px-2 md:py-2.5 rounded-lg transition text-center whitespace-nowrap border flex flex-col items-center justify-center gap-0.5 leading-tight ${isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
+            <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-3 py-1.5 md:px-2 md:py-2 rounded-lg transition text-center whitespace-nowrap border flex flex-col items-center justify-center gap-0.5 leading-tight ${isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
                 <span class="text-[13px] md:text-[15px] font-bold">Day ${d.dayNum}</span>
                 <span class="text-[10px] md:text-[11px] font-medium ${isSelected ? 'text-cyan-700' : 'text-slate-400'}">${shortDate}</span>
             </button>
