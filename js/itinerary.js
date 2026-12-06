@@ -198,11 +198,16 @@ function renderPlanner() {
 
     tabsHtml += `<button onclick="centerViewMode = 'itinerary'; setActiveDay(-1);" class="w-auto md:w-full shrink-0 px-3.5 py-2 md:px-2 md:py-3 rounded-lg text-[13px] md:text-sm font-bold transition text-center whitespace-nowrap border ${(centerViewMode === 'itinerary' && tripData.activeDay === -1) ? 'bg-cyan-600 border-cyan-600 text-white shadow-md' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">전체일정</button>`;
     
-    tabsHtml += days.map((d, idx) => `
-        <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-3.5 py-2 md:px-2 md:py-3 rounded-lg text-[13px] md:text-[15px] font-bold transition text-center whitespace-nowrap border ${(centerViewMode === 'itinerary' && idx === tripData.activeDay) ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
-            Day ${d.dayNum}
-        </button>
-    `).join('');
+    tabsHtml += days.map((d, idx) => {
+        const isSelected = (centerViewMode === 'itinerary' && idx === tripData.activeDay);
+        const shortDate = (d.date || '').split(' ')[0];
+        return `
+            <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-3 py-1.5 md:px-2 md:py-2.5 rounded-lg transition text-center whitespace-nowrap border flex flex-col items-center justify-center gap-0.5 leading-tight ${isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
+                <span class="text-[13px] md:text-[15px] font-bold">Day ${d.dayNum}</span>
+                <span class="text-[10px] md:text-[11px] font-medium ${isSelected ? 'text-cyan-700' : 'text-slate-400'}">${shortDate}</span>
+            </button>
+        `;
+    }).join('');
 
     document.getElementById('day-tabs').innerHTML = tabsHtml;
 
