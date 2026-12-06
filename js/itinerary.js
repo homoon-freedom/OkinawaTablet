@@ -187,13 +187,34 @@ function renderDayContent(dayIdx, isAllView) {
     `;
 }
 
-function getFallbackShortDate(dayNum) {
+function formatTabDateWithWeekday(dayObj, idx) {
+    const weekNames = ['일', '월', '화', '수', '목', '금', '토'];
+    const rawDate = (dayObj && dayObj.date ? dayObj.date : '').trim();
+
+    if (rawDate) {
+        const match = rawDate.match(/^(\d{1,2}\/\d{1,2})\s*\(?([일월화수목금토])?\)?/);
+        if (match) {
+            const md = match[1];
+            let wk = match[2];
+            if (!wk) {
+                const startVal = tripData.startDate || '2026-12-27';
+                const start = new Date(startVal.replace(/-/g, '/'));
+                if (!isNaN(start.getTime())) {
+                    const target = new Date(start);
+                    target.setDate(start.getDate() + ((dayObj.dayNum || (idx + 1)) - 1));
+                    wk = weekNames[target.getDay()];
+                }
+            }
+            return wk ? `${md} (${wk})` : md;
+        }
+    }
+
     const startVal = tripData.startDate || '2026-12-27';
     const start = new Date(startVal.replace(/-/g, '/'));
     if (isNaN(start.getTime())) return '';
     const target = new Date(start);
-    target.setDate(start.getDate() + (dayNum - 1));
-    return `${target.getMonth() + 1}/${target.getDate()}`;
+    target.setDate(start.getDate() + ((dayObj && dayObj.dayNum ? dayObj.dayNum : (idx + 1)) - 1));
+    return `${target.getMonth() + 1}/${target.getDate()} (${weekNames[target.getDay()]})`;
 }
 
 function renderPlanner() {
@@ -209,12 +230,11 @@ function renderPlanner() {
     
     tabsHtml += days.map((d, idx) => {
         const isSelected = (centerViewMode === 'itinerary' && idx === tripData.activeDay);
-        const rawDate = (d.date || '').trim();
-        const shortDate = rawDate ? rawDate.split(' ')[0] : getFallbackShortDate(d.dayNum || (idx + 1));
+        const dateWithWeekday = formatTabDateWithWeekday(d, idx);
         return `
-            <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-3 py-1.5 md:px-2 md:py-2 rounded-lg transition text-center whitespace-nowrap border flex flex-col items-center justify-center gap-0.5 leading-tight ${isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
+            <button onclick="centerViewMode = 'itinerary'; setActiveDay(${idx});" class="w-auto md:w-full shrink-0 px-2.5 py-1.5 md:px-1.5 md:py-2 rounded-lg transition text-center whitespace-nowrap border flex flex-col items-center justify-center gap-0.5 leading-tight ${isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}">
                 <span class="block text-[13px] md:text-[15px] font-bold">Day ${d.dayNum}</span>
-                <span class="block text-[10px] md:text-[11px] font-medium ${isSelected ? 'text-cyan-700' : 'text-slate-400'}">${shortDate}</span>
+                <span class="block text-[10px] lg:text-[10.5px] font-medium ${isSelected ? 'text-cyan-700' : 'text-slate-400'}">${dateWithWeekday}</span>
             </button>
         `;
     }).join('');
